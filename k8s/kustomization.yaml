@@ -1,0 +1,74 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+metadata:
+  name: gopherevals
+  namespace: gopherevals
+
+# Common labels applied to all resources
+commonLabels:
+  app.kubernetes.io/name: gopherevals
+  app.kubernetes.io/part-of: gopherevals-system
+  app.kubernetes.io/managed-by: kustomize
+
+# Resources to include
+resources:
+- namespace.yaml
+- configmap.yaml
+- secrets.yaml
+- rbac.yaml
+- pvc.yaml
+- deployment.yaml
+- service.yaml
+- hpa.yaml
+- networkpolicy.yaml
+
+# Images to replace
+images:
+- name: ghcr.io/gopherevals/gopherevals
+  newTag: latest
+
+# ConfigMap generator for additional configs
+configMapGenerator:
+- name: gopherevals-env-config
+  literals:
+  - GOPHEREVALS_LOG_LEVEL=info
+  - GOPHEREVALS_METRICS_ENABLED=true
+  - GOPHEREVALS_TRACING_ENABLED=true
+
+# Secret generator (use only for non-sensitive defaults)
+secretGenerator:
+- name: gopherevals-default-config
+  literals:
+  - default_provider=openai
+  - default_model=gpt-3.5-turbo
+
+# Patches for different environments
+patchesStrategicMerge:
+- patches/production.yaml
+
+# JSON patches
+patchesJson6902:
+- target:
+    group: apps
+    version: v1
+    kind: Deployment
+    name: gopherevals
+  patch: |-
+    - op: replace
+      path: /spec/replicas
+      value: 3
+
+# Namespace for all resources
+namespace: gopherevals
+
+# Name prefix for all resources
+namePrefix: ""
+
+# Name suffix for all resources  
+nameSuffix: ""
+
+# Replicas for deployment
+replicas:
+- name: gopherevals
+  count: 2

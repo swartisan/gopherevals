@@ -1,0 +1,5 @@
+{"id": "1", "input": "What is machine learning?", "expected_output": "Machine learning is a subset of artificial intelligence that enables computers to learn and improve from experience without being explicitly programmed."}
+{"id": "2", "input": "Explain the concept of cloud computing", "expected_output": "Cloud computing is the delivery of computing services including servers, storage, databases, networking, software, and analytics over the internet."}
+{"id": "3", "input": "What are the benefits of renewable energy?", "expected_output": "Renewable energy sources like solar and wind power provide environmental benefits, energy security, and long-term cost savings."}
+{"id": "4", "input": "How does blockchain technology work?", "expected_output": "Blockchain is a distributed ledger technology that maintains a continuously growing list of records, secured using cryptographic principles."}
+{"id": "5", "input": "What is cybersecurity?", "expected_output": "Cybersecurity is the practice of protecting systems, networks, and programs from digital attacks and unauthorized access."}

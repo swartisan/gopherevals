@@ -1,0 +1,5 @@
+{"input": "What is the capital of France?", "expected_output": "Paris", "context": "France is a country in Western Europe. Its capital and largest city is Paris."}
+{"input": "Explain photosynthesis in simple terms", "expected_output": "Photosynthesis is the process by which plants use sunlight, water, and carbon dioxide to create oxygen and energy in the form of sugar.", "context": "Photosynthesis is a biological process used by plants and other organisms to convert light energy into chemical energy."}
+{"input": "What is 2 + 2?", "expected_output": "4", "context": "Basic arithmetic: 2 + 2 = 4"}
+{"input": "Who wrote Romeo and Juliet?", "expected_output": "William Shakespeare", "context": "Romeo and Juliet is a tragedy written by William Shakespeare early in his career."}
+{"input": "What is the largest planet in our solar system?", "expected_output": "Jupiter", "context": "Jupiter is the fifth planet from the Sun and the largest in the Solar System."}

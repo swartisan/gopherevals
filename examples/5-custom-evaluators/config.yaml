@@ -1,0 +1,42 @@
+model:
+  provider: "openai"
+  config:
+    model: "gpt-3.5-turbo"
+    api_key: "${OPENAI_API_KEY}"
+    temperature: 0.7
+
+dataset:
+  path: "test-data.jsonl"
+  format: "jsonl"
+
+evaluators:
+  # Built-in evaluators
+  - name: "JSONValidity"
+  - name: "Length"
+    config:
+      min_length: 20
+      max_length: 300
+
+  # Custom evaluators (would need to be registered)
+  # These are examples of how custom evaluators would be configured
+  # - name: "WordCount"
+  #   config:
+  #     min_words: 10
+  #     max_words: 50
+  # - name: "EmailValidation"
+  # - name: "ProductDescription"
+  # - name: "Sentiment"
+  #   config:
+  #     target_sentiment: "positive"
+  # - name: "Composite"
+  #   config:
+  #     evaluators: ["WordCount", "Sentiment"]
+  #     weights: [0.6, 0.4]
+
+output:
+  console: true
+  format: "table"
+  file: "custom-evaluator-results.json"
+
+tracing:
+  enabled: false

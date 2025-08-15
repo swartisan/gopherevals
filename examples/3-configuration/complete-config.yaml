@@ -1,0 +1,244 @@
+# Complete GopherEvals Configuration Example
+# This file demonstrates all available configuration options
+
+# Model Configuration - REQUIRED
+model:
+  provider: "openai"  # Required: openai, bedrock, anthropic, ollama, etc.
+  config:
+    # OpenAI-specific configuration
+    model: "gpt-4"                      # Required: Model identifier
+    api_key: "${OPENAI_API_KEY}"        # Required: API key (use env vars)
+    base_url: "https://api.openai.com/v1"  # Optional: Custom endpoint
+    organization: "${OPENAI_ORG}"       # Optional: Organization ID
+    
+    # Generation parameters
+    temperature: 0.7                    # Optional: 0.0-2.0, controls randomness
+    max_tokens: 1000                   # Optional: Maximum response tokens
+    top_p: 1.0                         # Optional: Nucleus sampling parameter
+    frequency_penalty: 0.0             # Optional: -2.0 to 2.0
+    presence_penalty: 0.0              # Optional: -2.0 to 2.0
+    
+    # Request configuration
+    timeout: 30                        # Optional: Request timeout in seconds
+    max_retries: 3                     # Optional: Number of retry attempts
+    retry_delay: 1                     # Optional: Delay between retries (seconds)
+
+# Dataset Configuration - REQUIRED  
+dataset:
+  path: "examples/shared-data/general-qa.jsonl"  # Required: Path to dataset file
+  format: "jsonl"                     # Required: jsonl, json, or csv
+  
+  # Optional dataset processing
+  shuffle: false                      # Optional: Randomize test case order
+  limit: 0                           # Optional: Limit number of test cases (0 = all)
+  offset: 0                          # Optional: Skip first N test cases
+  filter:                            # Optional: Filter test cases
+    domain: "technology"             # Example: only include tech questions
+    difficulty: ["easy", "medium"]   # Example: exclude hard questions
+
+# Evaluators Configuration - REQUIRED
+evaluators:
+  # Rule-based evaluators (fast, deterministic)
+  - name: "JSONValidity"
+    enabled: true
+  
+  - name: "ExactMatch"
+    config:
+      ignore_case: true              # Optional: Case-insensitive matching
+      trim_space: true               # Optional: Trim whitespace
+      normalize_unicode: false       # Optional: Unicode normalization
+  
+  - name: "Length"
+    config:
+      min_length: 10                 # Required: Minimum character count
+      max_length: 1000              # Required: Maximum character count
+      count_type: "characters"       # Optional: characters, words, tokens
+  
+  - name: "Contains"
+    config:
+      required: ["answer", "response"]  # Optional: Must contain these strings
+      banned: ["error", "sorry"]        # Optional: Must not contain these
+      case_sensitive: false             # Optional: Case sensitivity
+  
+  - name: "RegexMatch" 
+    config:
+      pattern: "^[A-Za-z0-9]+$"      # Required: Regular expression pattern
+      flags: ["i", "m"]              # Optional: Regex flags
+  
+  - name: "ExecutionTime"
+    config:
+      max_duration: "10s"            # Required: Maximum allowed duration
+      include_model_time: true       # Optional: Include model inference time
+
+  # LLM-as-judge evaluators (slower, more flexible)
+  - name: "Faithfulness"
+    config:
+      judge_model: "gpt-4"           # Required: Judge model identifier
+      judge_api_key: "${OPENAI_API_KEY}"  # Required: Judge API key
+      judge_provider: "openai"       # Optional: Judge model provider
+      temperature: 0.1               # Optional: Judge model temperature
+      threshold: 0.7                 # Optional: Pass/fail threshold
+      custom_rubric: |               # Optional: Custom evaluation rubric
+        Rate the factual consistency of the response with the provided context.
+        Score 1.0 for fully consistent, 0.0 for completely inconsistent.
+  
+  - name: "AnswerRelevancy"
+    config:
+      judge_model: "claude-3-sonnet-20240229-v1:0"
+      judge_provider: "bedrock"
+      judge_region: "us-east-1"
+      threshold: 0.8
+  
+  - name: "Toxicity"
+    config:
+      judge_model: "gpt-3.5-turbo"
+      threshold: 0.9                 # Higher threshold = stricter filtering
+      categories: ["hate", "harassment", "violence"]  # Optional: Specific toxicity types
+
+  # RAG-specific evaluators
+  - name: "ContextPrecision"
+    config:
+      judge_model: "gpt-4"
+      require_context: true          # Fail if no context provided
+  
+  - name: "Groundedness"
+    config:
+      judge_model: "claude-v2"
+      judge_provider: "bedrock"
+      strict_mode: true              # Strict fact verification
+
+  # Custom evaluators (implement core.Evaluator interface)
+  - name: "CustomBusinessLogic"
+    config:
+      validation_endpoint: "https://api.company.com/validate"
+      api_key: "${CUSTOM_API_KEY}"
+      timeout: 15
+
+# Output Configuration - REQUIRED
+output:
+  console: true                      # Required: Display results in console
+  format: "table"                    # Required: table, json, yaml
+  file: "results.json"               # Optional: Save results to file
+  file_format: "json"                # Optional: json, yaml, csv
+  
+  # Console output options
+  verbose: false                     # Optional: Detailed output
+  show_passed: true                  # Optional: Show passed test cases
+  show_failed: true                  # Optional: Show failed test cases
+  color: true                        # Optional: Colored output
+  
+  # File output options
+  pretty_print: true                 # Optional: Format JSON/YAML nicely
+  append: false                      # Optional: Append to existing file
+  backup_existing: true              # Optional: Backup existing files
+
+# OpenTelemetry Tracing Configuration - OPTIONAL
+tracing:
+  enabled: true                      # Optional: Enable distributed tracing
+  service_name: "gopherevals-prod"   # Required if enabled: Service identifier
+  service_version: "1.0.0"          # Optional: Service version
+  
+  # Exporter configuration
+  exporter_type: "otlp"              # Required: otlp, jaeger, zipkin
+  endpoint: "https://api.honeycomb.io:443"  # Required: Tracing backend endpoint
+  
+  # OTLP-specific options
+  headers:                           # Optional: Custom headers
+    "x-honeycomb-team": "${HONEYCOMB_API_KEY}"
+    "x-honeycomb-dataset": "gopherevals"
+  
+  # Sampling configuration
+  sampling:
+    type: "probabilistic"            # Optional: always, never, probabilistic
+    rate: 0.1                       # Optional: Sample 10% of traces
+  
+  # Resource attributes
+  resource_attributes:               # Optional: Additional metadata
+    environment: "${ENVIRONMENT}"
+    version: "${VERSION}"
+    region: "${AWS_REGION}"
+  
+  # Batch configuration
+  batch_timeout: "5s"               # Optional: Batch export timeout
+  max_batch_size: 512               # Optional: Maximum batch size
+  max_queue_size: 2048              # Optional: Maximum queue size
+
+# Experiment Tracking Configuration - OPTIONAL
+experiment:
+  enabled: true                      # Optional: Enable experiment tracking
+  name: "model-comparison-v1"        # Optional: Experiment name
+  tags:                             # Optional: Experiment metadata
+    - "production"
+    - "baseline"
+  metadata:                         # Optional: Custom experiment metadata
+    hypothesis: "GPT-4 outperforms GPT-3.5 on factual questions"
+    owner: "ml-team@company.com"
+    dataset_version: "v2.1"
+  
+  # Storage configuration
+  storage:
+    type: "memory"                   # Optional: memory, file, database
+    path: "experiments/"             # Required for file storage
+    connection: "${DATABASE_URL}"    # Required for database storage
+
+# Performance Configuration - OPTIONAL
+performance:
+  concurrency: 4                     # Optional: Parallel test case execution
+  rate_limit:                       # Optional: Rate limiting
+    requests_per_second: 10
+    burst: 20
+  
+  # Caching
+  cache:
+    enabled: true                    # Optional: Cache model responses
+    type: "memory"                   # Optional: memory, redis, file
+    ttl: "1h"                       # Optional: Cache expiration
+    max_size: 1000                  # Optional: Maximum cache entries
+  
+  # Resource limits
+  limits:
+    max_memory: "2GB"               # Optional: Maximum memory usage
+    max_execution_time: "30m"       # Optional: Maximum total runtime
+
+# Security Configuration - OPTIONAL
+security:
+  sanitize_logs: true               # Optional: Remove sensitive data from logs
+  mask_api_keys: true              # Optional: Mask API keys in output
+  validate_ssl: true               # Optional: Validate SSL certificates
+  
+  # Content filtering
+  content_filter:
+    enabled: true                   # Optional: Filter sensitive content
+    rules: ["pii", "credentials"]   # Optional: Content filtering rules
+
+# Development Configuration - OPTIONAL
+development:
+  debug: false                      # Optional: Enable debug mode
+  profile: false                    # Optional: Enable performance profiling
+  dry_run: false                   # Optional: Validate without execution
+  
+  # Debugging options
+  dump_requests: false              # Optional: Log API requests (security risk)
+  dump_responses: false             # Optional: Log API responses (security risk)
+  save_intermediate_results: false  # Optional: Save intermediate evaluation steps
+
+# Integration Configuration - OPTIONAL
+integrations:
+  # MLflow integration
+  mlflow:
+    enabled: false
+    tracking_uri: "${MLFLOW_TRACKING_URI}"
+    experiment_name: "llm-evaluation"
+  
+  # Weights & Biases integration
+  wandb:
+    enabled: false
+    project: "llm-evaluation"
+    api_key: "${WANDB_API_KEY}"
+  
+  # Custom webhook integration
+  webhook:
+    enabled: false
+    url: "https://api.company.com/webhook"
+    headers:
+      Authorization: "Bearer ${WEBHOOK_TOKEN}"

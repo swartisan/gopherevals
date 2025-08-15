@@ -1,0 +1,5 @@
+{"id": "1", "input": "Write a positive product review for a premium laptop", "expected_output": "This laptop offers excellent performance with premium features and great build quality."}
+{"id": "2", "input": "Create a professional email response with contact information", "expected_output": "Thank you for your inquiry. Please contact us at support@company.com for further assistance."}
+{"id": "3", "input": "Generate a product description with pricing for a smartphone", "expected_output": "Latest smartphone with advanced features. Premium quality design. Price: $699."}
+{"id": "4", "input": "Write a customer service response with a positive tone", "expected_output": "We're happy to help! Our team provides excellent customer service and we appreciate your business."}
+{"id": "5", "input": "Create a brief company description with contact details", "expected_output": "Professional software company delivering quality solutions. Visit https://company.com or email info@company.com."}

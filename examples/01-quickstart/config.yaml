@@ -1,0 +1,38 @@
+# Quick Start Configuration
+# Minimal configuration to get started with GopherEvals
+
+# Model configuration
+model:
+  provider: openai
+  name: gpt-3.5-turbo
+  temperature: 0.7
+  max_tokens: 150
+
+# Dataset to evaluate
+dataset:
+  path: dataset.jsonl
+  format: jsonl
+
+# Evaluators to use
+evaluators:
+  - name: faithfulness
+    enabled: true
+    threshold: 0.7
+    
+  - name: answer_relevancy
+    enabled: true
+    threshold: 0.7
+    
+  - name: json_validity
+    enabled: false  # Enable if expecting JSON output
+
+# Output configuration
+output:
+  format: json
+  path: results/quickstart-results.json
+  verbose: true
+
+# Optional: Enable tracing for debugging
+tracing:
+  enabled: false
+  endpoint: http://localhost:4317

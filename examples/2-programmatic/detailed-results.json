@@ -1,0 +1,64 @@
+{
+  "id": "c160475a-70d1-4903-8d57-770a5c12b362",
+  "dataset_name": "sample-dataset",
+  "model_name": "gpt-3.5-turbo",
+  "start_time": "2025-08-10T11:09:49.428457629-07:00",
+  "end_time": "2025-08-10T11:09:49.703496274-07:00",
+  "results": [
+    {
+      "test_case_id": "1",
+      "input": "Create a JSON object with a name field",
+      "output": "",
+      "expected_output": "{\"name\": \"example\"}",
+      "evaluator_scores": {},
+      "execution_time": 75581390,
+      "error": "model generation failed: request failed after 3 retries: API error (status 401): Incorrect API key provided: sk-xxx. You can find your API key at https://platform.openai.com/account/api-keys."
+    },
+    {
+      "test_case_id": "2",
+      "input": "Generate a simple JSON array",
+      "output": "",
+      "expected_output": "[\"item1\", \"item2\", \"item3\"]",
+      "evaluator_scores": {},
+      "execution_time": 91790760,
+      "error": "model generation failed: request failed after 3 retries: API error (status 401): Incorrect API key provided: sk-xxx. You can find your API key at https://platform.openai.com/account/api-keys."
+    },
+    {
+      "test_case_id": "3",
+      "input": "Create a JSON object with nested data",
+      "output": "",
+      "expected_output": "{\"user\": {\"name\": \"Alice\", \"age\": 30}}",
+      "evaluator_scores": {},
+      "execution_time": 59849391,
+      "error": "model generation failed: request failed after 3 retries: API error (status 401): Incorrect API key provided: sk-xxx. You can find your API key at https://platform.openai.com/account/api-keys."
+    },
+    {
+      "test_case_id": "4",
+      "input": "Write a plain text response",
+      "output": "",
+      "expected_output": "This is a simple text response without JSON formatting.",
+      "evaluator_scores": {},
+      "execution_time": 47799842,
+      "error": "model generation failed: request failed after 3 retries: API error (status 401): Incorrect API key provided: sk-xxx. You can find your API key at https://platform.openai.com/account/api-keys."
+    }
+  ],
+  "summary": {
+    "total_test_cases": 4,
+    "passed_test_cases": 0,
+    "failed_test_cases": 0,
+    "error_count": 4,
+    "average_scores": {},
+    "total_execution_time": 275038635,
+    "pass_rate": 0
+  },
+  "config": {
+    "run_config": {
+      "verbose": false,
+      "output_format": "",
+      "parallel": false,
+      "max_workers": 0,
+      "timeout": 0,
+      "fail_fast": false
+    }
+  }
+}

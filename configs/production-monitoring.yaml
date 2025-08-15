@@ -1,0 +1,256 @@
+# Production Monitoring and Logging Configuration for GopherEvals
+
+# Logging Configuration
+logging:
+  level: "info"                    # Log level (trace, debug, info, warn, error, fatal, panic)
+  format: "json"                   # Output format (json, text)
+  output: "stdout"                 # Output destination (stdout, stderr, or file path)
+  disable_colors: true             # Disable colors for production
+  enable_caller: true              # Include caller information
+  caller_skip: 2                   # Stack frames to skip for caller
+  service_name: "gopherevals"      # Service name in logs
+  service_version: "v1.0.0"        # Service version
+  environment: "production"        # Environment name
+
+# Metrics Configuration
+metrics:
+  enabled: true                    # Enable metrics collection
+  service_name: "gopherevals"      # Service name for metrics
+  service_version: "v1.0.0"        # Service version
+  environment: "production"        # Environment name
+  endpoint: "http://otel-collector:4317"  # OpenTelemetry collector endpoint
+  interval: "10s"                  # Metrics collection interval
+  timeout: "5s"                    # Request timeout
+
+# Health Monitoring Configuration
+health:
+  enabled: true                    # Enable health checks
+  endpoint: ":8080"                # Health check endpoint
+  path: "/health"                  # Health check path
+  timeout: "5s"                    # Health check timeout
+  
+  # Health check configurations
+  checks:
+    - name: "memory"
+      type: "memory"
+      threshold: 1073741824         # 1GB memory threshold
+      enabled: true
+      
+    - name: "disk_space"
+      type: "disk"
+      path: "/tmp"
+      threshold: 1073741824         # 1GB disk threshold
+      enabled: true
+
+# Alerting Configuration
+alerting:
+  enabled: true                    # Enable alerting
+  
+  # Alert rules
+  rules:
+    - name: "high_error_rate"
+      description: "Error rate is above 5%"
+      severity: "error"
+      threshold: 0.05
+      interval: "30s"
+      enabled: true
+      labels:
+        type: "error_rate"
+        team: "platform"
+      annotations:
+        runbook: "https://docs.company.com/runbooks/error-rate"
+        
+    - name: "high_latency"
+      description: "Response latency is above 2 seconds"
+      severity: "warning"
+      threshold: 2000              # 2000ms
+      interval: "30s"
+      enabled: true
+      labels:
+        type: "latency"
+        team: "platform"
+      annotations:
+        runbook: "https://docs.company.com/runbooks/latency"
+        
+    - name: "high_memory_usage"
+      description: "Memory usage is above 80%"
+      severity: "warning"
+      threshold: 80.0              # 80%
+      interval: "60s"
+      enabled: true
+      labels:
+        type: "memory"
+        team: "platform"
+      annotations:
+        runbook: "https://docs.company.com/runbooks/memory"
+        
+    - name: "high_token_usage"
+      description: "Token usage is above 10,000 tokens/minute"
+      severity: "info"
+      threshold: 10000.0
+      interval: "60s"
+      enabled: true
+      labels:
+        type: "token_usage"
+        team: "ai"
+      annotations:
+        runbook: "https://docs.company.com/runbooks/tokens"
+
+  # Alert handlers
+  handlers:
+    - name: "log_handler"
+      type: "log"
+      enabled: true
+      
+    - name: "slack_webhook"
+      type: "webhook"
+      url: "https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK"
+      timeout: "10s"
+      enabled: true
+      
+    - name: "pagerduty_webhook"
+      type: "webhook"
+      url: "https://events.pagerduty.com/integration/YOUR_INTEGRATION_KEY/enqueue"
+      timeout: "10s"
+      enabled: false               # Enable for critical alerts only
+
+# Tracing Configuration (integrates with existing tracing)
+tracing:
+  enabled: true
+  service_name: "gopherevals"
+  service_version: "v1.0.0"
+  environment: "production"
+  endpoint: "http://otel-collector:4317"
+  sampling_ratio: 0.1              # Sample 10% of traces in production
+  
+  # Additional trace attributes
+  attributes:
+    deployment.environment: "production"
+    service.namespace: "gopherevals"
+    service.instance.id: "${POD_NAME:-unknown}"
+
+# Performance Monitoring
+performance:
+  enabled: true
+  
+  # Resource monitoring
+  resources:
+    memory:
+      enabled: true
+      warning_threshold: 0.8       # 80% memory usage
+      critical_threshold: 0.9      # 90% memory usage
+      
+    cpu:
+      enabled: true
+      warning_threshold: 0.7       # 70% CPU usage
+      critical_threshold: 0.9      # 90% CPU usage
+      
+    disk:
+      enabled: true
+      warning_threshold: 0.8       # 80% disk usage
+      critical_threshold: 0.95     # 95% disk usage
+
+  # Request monitoring
+  requests:
+    enabled: true
+    latency_buckets: [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000]  # milliseconds
+    track_user_agents: true
+    track_routes: true
+
+# Security Monitoring
+security:
+  enabled: true
+  
+  # Rate limiting monitoring
+  rate_limiting:
+    enabled: true
+    window: "1m"                   # 1 minute window
+    max_requests: 1000             # Max requests per window
+    
+  # Authentication monitoring
+  auth:
+    enabled: true
+    track_failed_attempts: true
+    failed_attempt_threshold: 5    # Alert after 5 failed attempts
+    
+  # Input validation monitoring
+  validation:
+    enabled: true
+    track_malformed_requests: true
+    track_oversized_requests: true
+
+# Data Export Configuration
+export:
+  enabled: true
+  
+  # Prometheus metrics export
+  prometheus:
+    enabled: true
+    endpoint: ":9090"              # Prometheus metrics endpoint
+    path: "/metrics"
+    
+  # OpenTelemetry export
+  opentelemetry:
+    enabled: true
+    endpoint: "http://otel-collector:4317"
+    protocol: "grpc"               # grpc or http
+    
+  # Log export
+  logs:
+    enabled: true
+    format: "json"
+    destination: "stdout"
+    
+    # External log aggregation
+    external:
+      enabled: false
+      type: "elasticsearch"        # elasticsearch, fluentd, logstash
+      endpoint: "http://elasticsearch:9200"
+      index: "gopherevals-logs"
+
+# Dashboard Configuration
+dashboard:
+  enabled: true
+  endpoint: ":3000"                # Dashboard server endpoint
+  
+  # Pre-configured dashboards
+  dashboards:
+    - name: "overview"
+      title: "GopherEvals Overview"
+      enabled: true
+      
+    - name: "performance"
+      title: "Performance Metrics"
+      enabled: true
+      
+    - name: "errors"
+      title: "Error Analysis"
+      enabled: true
+      
+    - name: "llm_usage"
+      title: "LLM Usage & Costs"
+      enabled: true
+
+# Maintenance & Cleanup
+maintenance:
+  enabled: true
+  
+  # Log rotation
+  log_rotation:
+    enabled: true
+    max_size: "100MB"              # Max log file size
+    max_age: "30d"                 # Max log age
+    max_backups: 10                # Max backup files
+    compress: true                 # Compress rotated logs
+    
+  # Metrics cleanup
+  metrics_cleanup:
+    enabled: true
+    retention_period: "7d"         # Keep metrics for 7 days
+    cleanup_interval: "1h"         # Run cleanup every hour
+    
+  # Alert cleanup
+  alert_cleanup:
+    enabled: true
+    resolved_retention: "24h"      # Keep resolved alerts for 24 hours
+    silenced_retention: "7d"       # Keep silenced alerts for 7 days

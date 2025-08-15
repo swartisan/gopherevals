@@ -1,0 +1,22 @@
+# Authors
+
+This file lists all individuals who have contributed to GopherEvals.
+
+## Core Team
+
+* Peter Lindsay <plindsay@swartisan.com>
+
+## Contributors
+
+The following people have contributed to GopherEvals:
+
+* Contributors listed at https://github.com/swartisan/gopherevals/graphs/contributors
+
+# How to Add Yourself
+
+If you've contributed to GopherEvals, please add yourself to this file:
+1. Add your name and email in alphabetical order
+2. Use the format: `* Full Name <email@example.com>`
+3. Include this change in your pull request
+
+Thank you to all our contributors!

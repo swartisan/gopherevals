@@ -1,0 +1,132 @@
+# Production Configuration Template
+# Optimized for production environments with monitoring and reliability
+
+model:
+  provider: "openai"
+  config:
+    model: "gpt-4"
+    api_key: "${OPENAI_API_KEY}"
+    temperature: 0.3              # Lower temperature for consistency
+    max_tokens: 800
+    timeout: 45                   # Longer timeout for reliability
+    max_retries: 5               # More retries for production
+    retry_delay: 2
+
+dataset:
+  path: "${DATASET_PATH}"
+  format: "jsonl"
+  shuffle: false                  # Deterministic order for reproducibility
+
+evaluators:
+  # Core evaluators for production
+  - name: "Length"
+    config:
+      min_length: 20
+      max_length: 600
+  
+  - name: "ExecutionTime"
+    config:
+      max_duration: "30s"         # Strict SLA enforcement
+  
+  - name: "Faithfulness"
+    config:
+      judge_model: "gpt-4"
+      judge_api_key: "${OPENAI_API_KEY}"
+      threshold: 0.8              # Higher threshold for production
+      temperature: 0.1            # Consistent judge evaluations
+
+output:
+  console: false                  # Reduce console noise in production
+  format: "json"
+  file: "${RESULTS_PATH:-/var/log/gopherevals/results.json}"
+  pretty_print: false            # Smaller file size
+  backup_existing: true
+
+# Full tracing for production monitoring
+tracing:
+  enabled: true
+  service_name: "gopherevals-production"
+  service_version: "${VERSION}"
+  exporter_type: "otlp"
+  endpoint: "${OTEL_EXPORTER_OTLP_ENDPOINT}"
+  headers:
+    Authorization: "Bearer ${OTEL_AUTH_TOKEN}"
+  
+  # Production sampling (reduce overhead)
+  sampling:
+    type: "probabilistic"
+    rate: 0.05                   # Sample 5% of traces
+  
+  resource_attributes:
+    environment: "production"
+    service.version: "${VERSION}"
+    deployment.environment: "${ENVIRONMENT}"
+
+# Experiment tracking for model performance monitoring
+experiment:
+  enabled: true
+  name: "${EXPERIMENT_NAME:-production-monitoring}"
+  tags:
+    - "production"
+    - "${ENVIRONMENT}"
+  metadata:
+    deployment_version: "${VERSION}"
+    dataset_version: "${DATASET_VERSION}"
+
+# Production performance optimizations
+performance:
+  concurrency: 8                 # Higher concurrency for throughput
+  rate_limit:
+    requests_per_second: 20      # Respect API limits
+    burst: 50
+  
+  cache:
+    enabled: true
+    type: "redis"                # Distributed cache
+    connection: "${REDIS_URL}"
+    ttl: "6h"
+    max_size: 10000
+
+# Production security settings
+security:
+  sanitize_logs: true            # Remove sensitive data
+  mask_api_keys: true           # Security best practice
+  validate_ssl: true
+  content_filter:
+    enabled: true
+    rules: ["pii", "credentials", "secrets"]
+
+# Resource limits for production
+limits:
+  max_memory: "4GB"
+  max_execution_time: "60m"
+  max_concurrent_requests: 20
+
+# Health check configuration
+health_check:
+  enabled: true
+  interval: "30s"
+  timeout: "10s"
+  endpoint: "/health"
+
+# Alerting configuration
+alerting:
+  enabled: true
+  channels:
+    - type: "webhook"
+      url: "${ALERT_WEBHOOK_URL}"
+    - type: "email"
+      recipients: ["${ALERT_EMAIL}"]
+  
+  rules:
+    - name: "high_failure_rate"
+      condition: "failure_rate > 0.1"
+      severity: "critical"
+    
+    - name: "high_latency"
+      condition: "p95_latency > 30s"
+      severity: "warning"
+    
+    - name: "low_throughput" 
+      condition: "requests_per_minute < 10"
+      severity: "warning"

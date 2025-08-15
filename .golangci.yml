@@ -1,0 +1,473 @@
+# GopherEvals golangci-lint configuration
+# Follows Google Go Style Guide and Uber Go Style Guide best practices
+# Reference: https://google.github.io/styleguide/go/
+# Reference: https://github.com/uber-go/guide
+
+run:
+  # Timeout for analysis
+  timeout: 10m
+  
+  # Exit code when at least one issue was found
+  issues-exit-code: 1
+  
+  # Include test files
+  tests: true
+  
+  # List of build tags to use
+  build-tags:
+    - integration
+    - e2e
+  
+  # Modules to download before linting
+  modules-download-mode: readonly
+  
+  # Go version to target
+  go: "1.24"
+
+output:
+  # Colored output
+  colors: true
+  
+  # Print lines of code with issue
+  print-issued-lines: true
+  
+  # Print linter name in the end of issue text
+  print-linter-name: true
+  
+  # Sort results by: filepath, line, column
+  sort-results: true
+
+linters:
+  enable:
+    # Core linters
+    - errcheck
+    - gosimple
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+    
+    # Style and formatting
+    - gofmt
+    - goimports
+    - gofumpt
+    - gci
+    - misspell
+    - whitespace
+    
+    # Code quality
+    - revive
+    - stylecheck
+    - unconvert
+    - unparam
+    - nakedret
+    - prealloc
+    - dupl
+    
+    # Error handling
+    - errorlint
+    - nilerr
+    
+    # Security
+    - gosec
+    
+    # Complexity
+    - cyclop
+    - nestif
+    
+    # Performance
+    - bodyclose
+    - copyloopvar
+    - noctx
+    
+    # Testing
+    - tparallel
+    - thelper
+    
+    # Best practices
+    - goconst
+    - gocritic
+    - godox
+    - gomodguard
+    
+    # Documentation
+    - godot
+    - goheader
+    
+    # Bug detection
+    - asciicheck
+    - bidichk
+    - contextcheck
+    - durationcheck
+    - errname
+    - forcetypeassert
+    - gomoddirectives
+    - grouper
+    - importas
+    - makezero
+    - nolintlint
+    - predeclared
+    - promlinter
+    - reassign
+    - rowserrcheck
+    - sqlclosecheck
+    - usetesting
+    - wastedassign
+    
+  disable:
+    # Too strict or opinionated
+    - wsl              # Whitespace linter - too opinionated
+    - varnamelen       # Variable name length - handled by code review
+    - tagliatelle      # Struct tag naming - project specific
+    - nlreturn         # New line before return - too strict
+    - mnd              # Magic numbers - too many false positives
+    - funlen           # Function length - handled by code review
+    - gocyclo          # Using cyclop instead
+    - gocognit         # Cognitive complexity - handled by code review
+    - maintidx         # Maintainability index - experimental
+    - testpackage      # Tests in separate package - not always desired
+    - paralleltest     # Not all tests benefit from t.Parallel()
+    - exhaustruct      # Exhaustive struct - too strict
+    - depguard         # Dependency guard - project specific
+    - ireturn          # Accept interfaces, return structs - not always applicable
+    - lll              # Line length - handled by editor
+    - gochecknoglobals # Some globals are acceptable
+    - gochecknoinits   # Init functions are sometimes needed
+    - wrapcheck        # Error wrapping - too restrictive for CLI
+    - forbidigo        # Forbid specific constructs - allow fmt.Print in CLI
+
+linters-settings:
+  # Go cyclomatic complexity
+  cyclop:
+    max-complexity: 15
+    skip-tests: true
+  
+  # Duplicate code detector
+  dupl:
+    threshold: 150
+  
+  # Error check
+  errcheck:
+    check-type-assertions: true
+    check-blank: true
+    exclude-functions:
+      - io.Copy
+      - io.WriteString(*bytes.Buffer)
+  
+  # Error wrapping
+  errorlint:
+    errorf: true
+    asserts: true
+    comparison: true
+  
+  # Forbid specific identifiers
+  forbidigo:
+    forbid:
+      - ^fmt\.Print.*$ # Use structured logging instead
+      - ^panic$        # Use error returns instead
+      - ^print$        # Use structured logging
+      - ^println$      # Use structured logging
+    exclude-godoc-examples: true
+  
+  # Function length
+  funlen:
+    lines: 100
+    statements: 50
+    ignore-comments: true
+  
+  # gci - Go imports organizer
+  gci:
+    sections:
+      - standard                                   # Standard library
+      - default                                     # Everything else
+      - prefix(github.com/swartisan/gopherevals) # Local packages
+    custom-order: true
+  
+  # Go cognitive complexity
+  gocognit:
+    min-complexity: 20
+  
+  # Go constants
+  goconst:
+    min-len: 3
+    min-occurrences: 3
+    ignore-tests: false
+    numbers: true
+  
+  # Go critic
+  gocritic:
+    enabled-tags:
+      - diagnostic
+      - experimental
+      - opinionated
+      - performance
+      - style
+    disabled-checks:
+      - whyNoLint # We allow nolint directives with explanations
+      - hugeParam # Sometimes large structs are passed by value intentionally
+  
+  # Go cyclomatic complexity
+  gocyclo:
+    min-complexity: 15
+  
+  # Go documentation
+  godot:
+    scope: all
+    exclude:
+      - "^TODO:"
+      - "^FIXME:"
+    capital: true
+    period: true
+  
+  # Go format
+  gofmt:
+    simplify: true
+    rewrite-rules:
+      - pattern: 'interface{}'
+        replacement: 'any'
+      - pattern: 'a[b:len(a)]'
+        replacement: 'a[b:]'
+  
+  # Go imports
+  goimports:
+    local-prefixes: github.com/swartisan/gopherevals
+  
+  # golint successor
+  revive:
+    confidence: 0.8
+    enable-all-rules: true
+    rules:
+      # Disabled rules
+      - name: line-length-limit
+        disabled: true
+      - name: function-length
+        disabled: true
+      - name: max-public-structs
+        disabled: true
+      - name: banned-characters
+        disabled: true
+      - name: cognitive-complexity
+        disabled: true
+      - name: cyclomatic
+        disabled: true
+      - name: file-header
+        disabled: true
+      - name: add-constant
+        disabled: true
+      
+      # Configured rules
+      - name: argument-limit
+        arguments: [6]
+      - name: function-result-limit
+        arguments: [3]
+      - name: imports-blocklist
+        arguments:
+          - "crypto/md5"
+          - "crypto/sha1"
+      - name: unhandled-error
+        arguments:
+          - "fmt.Fprintf"
+          - "fmt.Fprintln"
+  
+  # Go sec
+  gosec:
+    excludes:
+      - G104 # Duplicated errcheck
+      - G304 # File path provided as taint input
+    confidence: medium
+    severity: medium
+  
+  # Go simple
+  gosimple:
+    checks: ["all"]
+  
+  # Go vet
+  govet:
+    enable-all: true
+    disable:
+      - fieldalignment # Too many false positives
+    settings:
+      printf:
+        funcs:
+          - (github.com/sirupsen/logrus.FieldLogger).Infof
+          - (github.com/sirupsen/logrus.FieldLogger).Warnf
+          - (github.com/sirupsen/logrus.FieldLogger).Errorf
+          - (github.com/sirupsen/logrus.FieldLogger).Fatalf
+  
+  # Line length
+  lll:
+    line-length: 120
+    tab-width: 4
+  
+  # Misspell
+  misspell:
+    locale: US
+    ignore-words:
+      - cancelled # British spelling used in some contexts
+  
+  # Nakedret
+  nakedret:
+    max-func-lines: 30
+  
+  # Nestif
+  nestif:
+    min-complexity: 4
+  
+  # Nolintlint
+  nolintlint:
+    allow-unused: false
+    require-explanation: true
+    require-specific: true
+  
+  # Prealloc
+  prealloc:
+    simple: true
+    range-loops: true
+    for-loops: true
+  
+  # Static check
+  staticcheck:
+    checks: ["all"]
+    dot-import-whitelist:
+      - github.com/onsi/ginkgo/v2
+      - github.com/onsi/gomega
+  
+  # Stylecheck
+  stylecheck:
+    checks: ["all", "-ST1000", "-ST1003"]
+    dot-import-whitelist:
+      - github.com/onsi/ginkgo/v2
+      - github.com/onsi/gomega
+    http-status-code-whitelist: []
+  
+  # Unused
+  unused:
+    check-exported: false
+  
+  # Unparam
+  unparam:
+    check-exported: false
+  
+  # Whitespace
+  whitespace:
+    multi-if: true
+    multi-func: true
+
+issues:
+  # Maximum issues count per one linter
+  max-issues-per-linter: 0
+  
+  # Maximum count of issues with the same text
+  max-same-issues: 0
+  
+  # Make issues output unique by line
+  uniq-by-line: true
+  
+  # Directories to exclude
+  exclude-dirs:
+    - vendor
+    - third_party
+    - testdata
+    - examples/old
+  
+  # Files to exclude
+  exclude-files:
+    - ".*\\.pb\\.go$"
+    - ".*\\.gen\\.go$"
+  
+  # Exclude specific issues
+  exclude-rules:
+    # Exclude some linters from running on tests files
+    - path: _test\.go
+      linters:
+        - gocyclo
+        - errcheck
+        - dupl
+        - gosec
+        - goconst
+        - funlen
+        - gocognit
+        - maintidx
+    
+    # Exclude some linters from examples
+    - path: examples/
+      linters:
+        - forbidigo # Allow fmt.Print in examples
+        - gocyclo
+        - dupl
+        - funlen
+    
+    # Exclude lll in long strings
+    - linters:
+        - lll
+      source: "^//go:generate "
+    
+    # Exclude some linters from generated files
+    - path: \.gen\.go$
+      linters:
+        - gocyclo
+        - errcheck
+        - dupl
+        - gosec
+        - gocognit
+    
+    # Allow init functions in specific cases
+    - path: cmd/
+      linters:
+        - gochecknoinits
+    
+    # Allow global variables in specific cases
+    - path: cmd/
+      linters:
+        - gochecknoglobals
+    
+    # Ignore missing comments on exported items in main packages
+    - path: cmd/
+      linters:
+        - golint
+        - revive
+      text: "exported .* should have comment"
+    
+    # Allow unhandled errors in CLI printf statements  
+    - path: cmd/
+      linters:
+        - revive
+      text: "unhandled-error.*fmt.Printf"
+    
+    # Allow use of interface{} in CLI (before full migration to any)
+    - path: cmd/
+      linters:
+        - revive
+      text: "use-any.*interface"
+    
+    # Allow unchecked type assertions in CLI config parsing
+    - path: cmd/
+      linters:
+        - forcetypeassert
+        - errcheck
+        - revive
+      text: "type assertion|Error return value|unchecked-type-assertion"
+  
+  # Show only new issues
+  new: false
+  
+  # Fix found issues (if it's supported by the linter)
+  fix: false
+
+severity:
+  # Set default severity for all linters
+  default-severity: warning
+  
+  # Severity rules
+  rules:
+    - linters:
+        - gosec
+      severity: error
+    - linters:
+        - errcheck
+        - errorlint
+      severity: error
+    - linters:
+        - stylecheck
+        - revive
+      severity: warning

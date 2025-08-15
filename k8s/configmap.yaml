@@ -1,0 +1,93 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gopherevals-config
+  namespace: gopherevals
+  labels:
+    app.kubernetes.io/name: gopherevals
+    app.kubernetes.io/component: config
+data:
+  config.yaml: |
+    # GopherEvals Default Configuration
+    model:
+      provider: openai
+      name: gpt-3.5-turbo
+      config:
+        temperature: 0.7
+        max_tokens: 2000
+        timeout: "30s"
+
+    dataset:
+      path: "/data/dataset.jsonl"
+      format: jsonl
+
+    evaluators:
+      - name: JSONValidity
+      - name: ExactMatch
+        config:
+          ignore_case: true
+          trim_space: true
+      - name: AnswerRelevancy
+        config:
+          threshold: 0.7
+
+    output:
+      format: json
+      console: true
+      file: "/results/evaluation-results.json"
+
+    tracing:
+      enabled: true
+      service_name: gopherevals-k8s
+      endpoint: "http://otel-collector.observability:4317"
+      exporter_type: otlp
+
+    execution:
+      parallel: true
+      max_workers: 4
+      timeout: "300s"
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gopherevals-scripts
+  namespace: gopherevals
+  labels:
+    app.kubernetes.io/name: gopherevals
+    app.kubernetes.io/component: scripts
+data:
+  healthcheck.sh: |
+    #!/bin/sh
+    set -e
+    
+    # Basic health check
+    /usr/local/bin/gopherevals --version > /dev/null 2>&1
+    
+    # Check if config is readable
+    if [ -f "/config/config.yaml" ]; then
+      /usr/local/bin/gopherevals validate -c /config/config.yaml > /dev/null 2>&1
+    fi
+    
+    echo "Health check passed"
+    exit 0
+
+  init.sh: |
+    #!/bin/sh
+    set -e
+    
+    echo "Initializing GopherEvals..."
+    
+    # Create necessary directories
+    mkdir -p /data /results /config
+    
+    # Set proper permissions
+    chmod 755 /data /results /config
+    
+    # Initialize default profile if not exists
+    if [ ! -f "/config/.gopherevals/config.yaml" ]; then
+      echo "Creating default configuration..."
+      /usr/local/bin/gopherevals template > /config/default.yaml
+    fi
+    
+    echo "Initialization complete"

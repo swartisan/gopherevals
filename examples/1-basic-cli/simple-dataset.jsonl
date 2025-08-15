@@ -1,0 +1,5 @@
+{"id": "1", "input": "Generate a JSON object with name and age fields", "expected_output": "{\"name\": \"Alice\", \"age\": 30}"}
+{"id": "2", "input": "Create a simple greeting message", "expected_output": "Hello! How can I help you today?"}
+{"id": "3", "input": "Write a JSON array of three colors", "expected_output": "[\"red\", \"green\", \"blue\"]"}
+{"id": "4", "input": "Generate a product description for a laptop", "expected_output": "This high-performance laptop features the latest processor and excellent battery life."}
+{"id": "5", "input": "Create a JSON response with status and message", "expected_output": "{\"status\": \"success\", \"message\": \"Operation completed successfully\"}"}

@@ -1,0 +1,56 @@
+model:
+  provider: "openai"
+  config:
+    model: "local-llama"
+    api_key: "not-needed"  # Many local setups don't require real API keys
+    base_url: "http://localhost:8000/v1"  # LocalAI or similar service
+    temperature: 0.8
+    max_tokens: 750
+    timeout: 60  # Longer timeout for local models
+
+dataset:
+  path: "../shared-data/simple-tasks.jsonl"
+  format: "jsonl"
+
+evaluators:
+  - name: "Length"
+    config:
+      min_length: 10
+      max_length: 600
+  - name: "ExecutionTime"
+    config:
+      max_duration: "45s"  # More lenient for local models
+
+output:
+  console: true
+  format: "table"
+  file: "local-model-results.json"
+
+tracing:
+  enabled: false
+
+# Alternative configurations for different local setups:
+
+# LM Studio configuration:
+# model:
+#   provider: "openai"
+#   config:
+#     model: "local-model"
+#     api_key: "lm-studio"
+#     base_url: "http://localhost:1234/v1"
+
+# Ollama with OpenAI-compatible endpoint:
+# model:
+#   provider: "openai"  
+#   config:
+#     model: "llama2"
+#     api_key: "ollama"
+#     base_url: "http://localhost:11434/v1"
+
+# Text Generation WebUI:
+# model:
+#   provider: "openai"
+#   config:
+#     model: "text-generation-webui"
+#     api_key: "any"
+#     base_url: "http://localhost:5000/v1"

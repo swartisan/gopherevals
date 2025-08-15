@@ -1,0 +1,41 @@
+# Basic GopherEvals Configuration
+# This is a minimal example showing rule-based evaluation
+
+# Dataset configuration
+dataset:
+  path: "simple_dataset.jsonl"
+  format: "jsonl"
+
+# Model configuration (using mock for this example)
+model:
+  provider: "mock"
+  responses:
+    - '{"name": "Alice", "age": 30}'
+    - '{"name": "Bob", "age": 25}'
+    - 'Invalid response here'
+
+# Evaluators to run
+evaluators:
+  # Rule-based evaluators (no model required)
+  - type: "json_validity"
+    threshold: 1.0
+  
+  - type: "length_constraint" 
+    min_length: 10
+    max_length: 100
+    threshold: 1.0
+
+  - type: "contains"
+    required_terms: ["name"]
+    threshold: 1.0
+
+# Output configuration
+output:
+  format: "table"
+  show_passed: true
+  show_failed: true
+  verbose: true
+
+# Optional: Tracing configuration  
+tracing:
+  enabled: false

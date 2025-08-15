@@ -1,0 +1,235 @@
+# GopherEvals Master Configuration Template
+# This template showcases all supported providers and features
+# Copy and customize sections as needed for your use case
+
+# =============================================================================
+# MODEL PROVIDER CONFIGURATIONS
+# Choose one provider section below, or use multiple for comparison
+# =============================================================================
+
+# OpenAI Configuration
+model:
+  provider: "openai"
+  config:
+    model: "gpt-4"                      # gpt-4, gpt-3.5-turbo, gpt-4-turbo-preview
+    api_key: "${OPENAI_API_KEY}"
+    base_url: "https://api.openai.com/v1"
+    temperature: 0.7
+    max_tokens: 1000
+    timeout: 30
+
+# # AWS Bedrock Configuration
+# model:
+#   provider: "bedrock"
+#   config:
+#     model: "amazon.titan-text-express-v1"  # Titan, Llama2, Cohere models
+#     region: "us-east-1"
+#     max_tokens: 1000
+#     temperature: 0.7
+#     timeout: 30
+
+# # Google Gemini Configuration
+# model:
+#   provider: "gemini"
+#   config:
+#     model: "gemini-pro"
+#     api_key: "${GOOGLE_API_KEY}"
+#     temperature: 0.7
+#     max_tokens: 1000
+
+# # Local Model Configuration (LM Studio, LocalAI, Ollama)
+# model:
+#   provider: "openai"  # Use OpenAI-compatible API
+#   config:
+#     model: "local-model"
+#     api_key: "not-needed"
+#     base_url: "http://localhost:8000/v1"  # Adjust port for your setup
+#     temperature: 0.8
+#     timeout: 60
+
+# =============================================================================
+# DATASET CONFIGURATION
+# =============================================================================
+
+dataset:
+  path: "shared-data/general-qa.jsonl"    # Path to your test dataset
+  format: "jsonl"                         # jsonl, json, or csv
+  # shuffle: false                        # Optional: randomize order
+  # limit: 10                            # Optional: limit test cases
+  # filter:                              # Optional: filter by metadata
+  #   domain: "technology"
+
+# =============================================================================
+# EVALUATOR CONFIGURATIONS
+# Mix and match evaluators based on your evaluation needs
+# =============================================================================
+
+evaluators:
+  # -----------------------------------------------------------------------------
+  # RULE-BASED EVALUATORS (Fast, Deterministic)
+  # -----------------------------------------------------------------------------
+  
+  - name: "JSONValidity"                  # Validates JSON format
+  
+  - name: "Length"                        # Character/word/token limits
+    config:
+      min_length: 20
+      max_length: 1000
+      count_type: "characters"            # characters, words, tokens
+  
+  - name: "ExactMatch"                    # Exact string matching
+    config:
+      ignore_case: true
+      trim_space: true
+  
+  - name: "Contains"                      # Required/banned substrings
+    config:
+      required: ["answer", "response"]    # Must contain these
+      banned: ["sorry", "cannot"]        # Must not contain these
+  
+  - name: "RegexMatch"                   # Regular expression matching
+    config:
+      pattern: "^[A-Za-z0-9\\s]+$"      # Alphanumeric + spaces only
+  
+  - name: "ExecutionTime"                # Performance monitoring
+    config:
+      max_duration: "15s"
+  
+  # -----------------------------------------------------------------------------
+  # LLM-AS-JUDGE EVALUATORS (Flexible, Context-Aware)
+  # -----------------------------------------------------------------------------
+  
+  - name: "Faithfulness"                 # Factual consistency
+    config:
+      judge_model: "gpt-4"
+      judge_api_key: "${OPENAI_API_KEY}"
+      threshold: 0.8
+      temperature: 0.1
+  
+  - name: "AnswerRelevancy"              # Response relevance
+    config:
+      judge_model: "gpt-3.5-turbo"
+      judge_api_key: "${OPENAI_API_KEY}"
+      threshold: 0.7
+  
+  - name: "Toxicity"                     # Content safety
+    config:
+      judge_model: "gpt-4"
+      judge_api_key: "${OPENAI_API_KEY}"
+      threshold: 0.9                     # Higher = stricter
+  
+  # Bedrock judge example
+  # - name: "Coherence"
+  #   config:
+  #     judge_model: "amazon.titan-text-express-v1"
+  #     judge_provider: "bedrock"
+  #     judge_region: "us-east-1"
+  #     threshold: 0.7
+  
+  # -----------------------------------------------------------------------------
+  # RAG-SPECIFIC EVALUATORS
+  # Enable these when evaluating RAG systems
+  # -----------------------------------------------------------------------------
+  
+  # - name: "ContextPrecision"            # Retrieved context quality
+  #   config:
+  #     judge_model: "gpt-4"
+  #     judge_api_key: "${OPENAI_API_KEY}"
+  
+  # - name: "Groundedness"               # Factual grounding in context
+  #   config:
+  #     judge_model: "amazon.titan-text-express-v1"
+  #     judge_provider: "bedrock"
+  #     judge_region: "us-east-1"
+  
+  # - name: "SemanticSimilarity"         # Embedding-based similarity
+  #   config:
+  #     embedding_model: "text-embedding-ada-002"
+  #     threshold: 0.8
+
+# =============================================================================
+# OUTPUT CONFIGURATION
+# =============================================================================
+
+output:
+  console: true                          # Display results in terminal
+  format: "table"                       # table, json, yaml
+  file: "evaluation-results.json"       # Save detailed results
+  
+  # Console display options
+  verbose: false                        # Show detailed explanations
+  show_passed: true                     # Show successful test cases
+  show_failed: true                     # Show failed test cases
+  color: true                          # Colored terminal output
+
+# =============================================================================
+# OPENTELEMETRY TRACING (Optional but Recommended)
+# =============================================================================
+
+# Jaeger (Local Development)
+tracing:
+  enabled: true
+  service_name: "gopherevals-evaluation"
+  exporter_type: "jaeger"
+  endpoint: "http://localhost:14268/api/traces"
+
+# # OTLP (Production - Honeycomb, Datadog, New Relic)
+# tracing:
+#   enabled: true
+#   service_name: "gopherevals-production"
+#   exporter_type: "otlp"
+#   endpoint: "https://api.honeycomb.io:443"
+#   headers:
+#     "x-honeycomb-team": "${HONEYCOMB_API_KEY}"
+
+# =============================================================================
+# EXPERIMENT TRACKING (Optional)
+# =============================================================================
+
+# experiment:
+#   enabled: true
+#   name: "baseline-evaluation-v1"
+#   tags: ["baseline", "production"]
+#   metadata:
+#     dataset_version: "v2.1"
+#     hypothesis: "GPT-4 performs better on complex reasoning"
+
+# =============================================================================
+# PERFORMANCE OPTIMIZATION (Optional)
+# =============================================================================
+
+# performance:
+#   concurrency: 4                      # Parallel test execution
+#   rate_limit:
+#     requests_per_second: 10           # API rate limiting
+#     burst: 20
+#   cache:
+#     enabled: true                     # Cache model responses
+#     type: "memory"                    # memory, redis, file
+#     ttl: "1h"
+
+# =============================================================================
+# SECURITY & PRODUCTION SETTINGS (Optional)
+# =============================================================================
+
+# security:
+#   sanitize_logs: true                 # Remove sensitive data from logs
+#   mask_api_keys: true                # Mask API keys in output
+#   content_filter:
+#     enabled: true
+#     rules: ["pii", "credentials"]
+
+# =============================================================================
+# USAGE EXAMPLES
+# =============================================================================
+
+# CLI Usage:
+#   ./gopherevals run -c master-template.yaml
+#   ./gopherevals run -c master-template.yaml -v      # Verbose output
+#   ./gopherevals run -c master-template.yaml --dry-run  # Validate only
+
+# Environment Variables to Set:
+#   export OPENAI_API_KEY="sk-..."
+#   export GOOGLE_API_KEY="your-key..."
+#   export AWS_REGION="us-east-1"
+#   export HONEYCOMB_API_KEY="..."      # If using Honeycomb tracing

@@ -1,0 +1,5 @@
+{"id": "1", "input": "Generate a JSON object with user information", "expected_output": "{\"name\": \"John\", \"email\": \"john@example.com\", \"age\": 25}"}
+{"id": "2", "input": "Create a JSON array of programming languages", "expected_output": "[\"Go\", \"Python\", \"JavaScript\", \"Rust\"]"}  
+{"id": "3", "input": "Generate an API response with status and data", "expected_output": "{\"status\": \"success\", \"data\": {\"id\": 1, \"title\": \"Sample Item\"}}"}
+{"id": "4", "input": "Create a simple configuration object", "expected_output": "{\"debug\": true, \"port\": 8080, \"host\": \"localhost\"}"}
+{"id": "5", "input": "Generate a JSON object representing a book", "expected_output": "{\"title\": \"The Go Programming Language\", \"authors\": [\"Alan Donovan\", \"Brian Kernighan\"], \"year\": 2015}"}

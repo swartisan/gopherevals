@@ -1,0 +1,22 @@
+# Minimal Configuration Example
+# Only required fields - perfect for getting started quickly
+
+model:
+  provider: "openai"
+  config:
+    model: "gpt-3.5-turbo"
+    api_key: "${OPENAI_API_KEY}"
+
+dataset:
+  path: "../shared-data/general-qa.jsonl"
+  format: "jsonl"
+
+evaluators:
+  - name: "Length"
+    config:
+      min_length: 10
+      max_length: 500
+
+output:
+  console: true
+  format: "table"

@@ -1,0 +1,61 @@
+# This configuration demonstrates different temperature settings
+# Note: In practice, you'd run separate evaluations to compare temperatures
+
+model:
+  provider: "openai"
+  config:
+    model: "gpt-3.5-turbo"
+    api_key: "${OPENAI_API_KEY}"
+    temperature: 0.2  # Conservative setting for consistent responses
+    max_tokens: 400
+
+dataset:
+  path: "../shared-data/creative-tasks.jsonl"
+  format: "jsonl"
+
+evaluators:
+  - name: "Length"
+    config:
+      min_length: 30
+      max_length: 350
+  - name: "Contains"
+    config:
+      required: ["creative", "unique"]
+      banned: ["boring", "generic"]
+
+output:
+  console: true
+  format: "table"
+  file: "temperature-02-results.json"
+
+# Example configurations for different temperature settings:
+
+# High creativity (temperature: 1.2):
+# model:
+#   provider: "openai" 
+#   config:
+#     model: "gpt-3.5-turbo"
+#     api_key: "${OPENAI_API_KEY}"
+#     temperature: 1.2
+#     file: "temperature-12-results.json"
+
+# Medium creativity (temperature: 0.7):
+# model:
+#   provider: "openai"
+#   config:
+#     model: "gpt-3.5-turbo" 
+#     api_key: "${OPENAI_API_KEY}"
+#     temperature: 0.7
+#     file: "temperature-07-results.json"
+
+# Deterministic (temperature: 0.0):
+# model:
+#   provider: "openai"
+#   config:
+#     model: "gpt-3.5-turbo"
+#     api_key: "${OPENAI_API_KEY}"
+#     temperature: 0.0
+#     file: "temperature-00-results.json"
+
+tracing:
+  enabled: false

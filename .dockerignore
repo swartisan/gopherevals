@@ -1,0 +1,77 @@
+# Git files
+.git/
+.gitignore
+.gitattributes
+
+# Documentation
+*.md
+docs/
+.github/
+
+# Development files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Build artifacts
+/dist/
+/build/
+/bin/
+gopherevals
+*.exe
+
+# Test files and coverage
+coverage.out
+coverage.html
+*.test
+/testdata/
+
+# Temporary files
+/tmp/
+*.tmp
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+*.bak
+
+# Dependencies (will be downloaded in container)
+vendor/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# CI/CD artifacts
+.github/
+Makefile
+docker-compose*.yml
+
+# Examples and test data
+examples/
+testdata/
+*.jsonl
+*.json.example
+
+# Air (hot reload) config for development
+.air.toml
+
+# IDE and editor files
+.vscode/
+.idea/
+*.sublime-*
+*.code-workspace
+
+# Kubernetes manifests
+k8s/
+charts/
+deploy/
+
+# Scripts
+scripts/
+*.sh
+!scripts/essential.sh

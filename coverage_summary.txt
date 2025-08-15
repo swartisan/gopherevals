@@ -1,0 +1,34 @@
+	github.com/swartisan/gopherevals/cmd/gopherevals		coverage: 0.0% of statements
+	github.com/swartisan/gopherevals/examples/01-quickstart		coverage: 0.0% of statements
+ok  	github.com/swartisan/gopherevals/pkg/benchmark	0.935s	coverage: 45.0% of statements
+ok  	github.com/swartisan/gopherevals/pkg/cli	0.050s	coverage: 30.8% of statements
+ok  	github.com/swartisan/gopherevals/pkg/concurrent	0.269s	coverage: 59.7% of statements
+?   	github.com/swartisan/gopherevals/pkg/core	[no test files]
+ok  	github.com/swartisan/gopherevals/pkg/datasets	0.006s	coverage: 21.6% of statements
+ok  	github.com/swartisan/gopherevals/pkg/evaluation	0.305s	coverage: 86.7% of statements
+	github.com/swartisan/gopherevals/pkg/evaluators		coverage: 0.0% of statements
+ok  	github.com/swartisan/gopherevals/pkg/experiments	0.004s	coverage: 73.1% of statements
+ok  	github.com/swartisan/gopherevals/pkg/integration	1.408s	coverage: [no statements]
+	github.com/swartisan/gopherevals/pkg/loadtest		coverage: 0.0% of statements
+ok  	github.com/swartisan/gopherevals/pkg/logging	0.011s	coverage: 85.0% of statements
+ok  	github.com/swartisan/gopherevals/pkg/metrics	0.009s	coverage: 80.2% of statements
+ok  	github.com/swartisan/gopherevals/pkg/models	42.554s	coverage: 48.9% of statements
+ok  	github.com/swartisan/gopherevals/pkg/models/anthropic	0.038s	coverage: 79.7% of statements
+	github.com/swartisan/gopherevals/pkg/models/bedrock		coverage: 0.0% of statements
+	github.com/swartisan/gopherevals/pkg/models/cohere		coverage: 0.0% of statements
+	github.com/swartisan/gopherevals/pkg/models/gemini		coverage: 0.0% of statements
+	github.com/swartisan/gopherevals/pkg/models/huggingface		coverage: 0.0% of statements
+	github.com/swartisan/gopherevals/pkg/models/lmstudio		coverage: 0.0% of statements
+	github.com/swartisan/gopherevals/pkg/models/localai		coverage: 0.0% of statements
+ok  	github.com/swartisan/gopherevals/pkg/models/ollama	0.004s	coverage: 9.6% of statements
+ok  	github.com/swartisan/gopherevals/pkg/models/openai	0.038s	coverage: 60.5% of statements
+	github.com/swartisan/gopherevals/pkg/models/textgenwebui		coverage: 0.0% of statements
+	github.com/swartisan/gopherevals/pkg/models/vllm		coverage: 0.0% of statements
+ok  	github.com/swartisan/gopherevals/pkg/monitoring	0.222s	coverage: 93.2% of statements
+--- FAIL: TestAlertManager_MultipleConditions (0.10s)
+    metrics_test.go:647: Expected 5 triggered alerts, got 4
+FAIL
+coverage: 83.8% of statements
+FAIL	github.com/swartisan/gopherevals/pkg/observability	0.179s
+ok  	github.com/swartisan/gopherevals/pkg/optimization	0.004s	coverage: 42.4% of statements
+ok  	github.com/swartisan/gopherevals/pkg/server	0.508s	coverage: 61.7% of statements

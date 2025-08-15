@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gopherevals
+  labels:
+    name: gopherevals
+    app.kubernetes.io/name: gopherevals
+    app.kubernetes.io/part-of: gopherevals-system
+  annotations:
+    description: "GopherEvals LLM evaluation framework namespace"

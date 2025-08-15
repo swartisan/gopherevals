@@ -1,0 +1,36 @@
+model:
+  provider: "openai"
+  config:
+    model: "gpt-4"
+    api_key: "${OPENAI_API_KEY}"
+    temperature: 0.3  # Lower temperature for more consistent responses
+    max_tokens: 1000
+    top_p: 0.95
+    frequency_penalty: 0.1
+    presence_penalty: 0.1
+
+dataset:
+  path: "../shared-data/conversation.jsonl"
+  format: "jsonl"
+
+evaluators:
+  - name: "Length"
+    config:
+      min_length: 50
+      max_length: 800
+  - name: "Contains"
+    config:
+      required: ["helpful", "information"]
+      banned: ["inappropriate", "offensive"]
+  - name: "JSONValidity"
+
+output:
+  console: true
+  format: "json"
+  file: "gpt4-chat-results.json"
+
+tracing:
+  enabled: true
+  service_name: "gopherevals-gpt4-chat"
+  endpoint: "http://localhost:14268/api/traces"
+  exporter_type: "jaeger"
