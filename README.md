@@ -16,7 +16,7 @@ A state-of-the-art **Go 1.24+** framework for evaluating Large Language Models (
 - **OpenAI-compatible APIs** and extensible interface for custom providers
 - **Unified configuration** through factory pattern with environment variable support
 
-### ⚡ Built-in Evaluators (25+ Available)
+### ⚡ Built-in Evaluators (35+ Available)
 
 #### Rule-Based Evaluators
 - `json_validity`: Validates JSON output format
@@ -83,6 +83,15 @@ A state-of-the-art **Go 1.24+** framework for evaluating Large Language Models (
 - Plugin system for extensible evaluation logic
 - Template-based evaluator creation
 - Built-in helper functions for common patterns
+
+### 🆕 Advanced Capabilities (August 2025)
+- **Multimodal Evaluation**: Vision-language models, document understanding, chart interpretation
+- **Advanced Safety**: Jailbreak resistance, prompt injection detection, red teaming assessment
+- **Standard Benchmarks**: MMLU, HumanEval integration with leaderboard generation
+- **Statistical Testing**: A/B testing, significance tests, effect size calculations
+- **Real-time Streaming**: Production monitoring with anomaly detection
+- **Evaluation Templates**: Pre-configured templates for chatbots, RAG, code generation
+- **G-Eval Framework**: Custom subjective metrics with few-shot learning
 
 ## Installation
 
