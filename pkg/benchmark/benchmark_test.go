@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"runtime"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -15,7 +16,7 @@ type MockEvaluator struct {
 	name      string
 	latency   time.Duration
 	errorRate float64
-	callCount int
+	callCount int64
 }
 
 func NewMockEvaluator(name string, latency time.Duration, errorRate float64) *MockEvaluator {
@@ -31,7 +32,7 @@ func (m *MockEvaluator) Name() string {
 }
 
 func (m *MockEvaluator) Evaluate(ctx context.Context, input, output, expected string, contextData map[string]interface{}) (evaluation.EvaluationResult, error) {
-	m.callCount++
+	callCount := atomic.AddInt64(&m.callCount, 1)
 
 	// Simulate processing time
 	if m.latency > 0 {
@@ -39,7 +40,7 @@ func (m *MockEvaluator) Evaluate(ctx context.Context, input, output, expected st
 	}
 
 	// Simulate errors based on error rate
-	if float64(m.callCount)*m.errorRate >= 1.0 && m.callCount%int(1.0/m.errorRate) == 0 {
+	if float64(callCount)*m.errorRate >= 1.0 && callCount%int64(1.0/m.errorRate) == 0 {
 		return evaluation.EvaluationResult{}, fmt.Errorf("simulated error")
 	}
 
@@ -50,7 +51,7 @@ func (m *MockEvaluator) Evaluate(ctx context.Context, input, output, expected st
 		Explanation: "Mock evaluation result",
 		Metadata: map[string]interface{}{
 			"test":       true,
-			"call_count": m.callCount,
+			"call_count": callCount,
 		},
 	}, nil
 }

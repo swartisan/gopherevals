@@ -67,13 +67,11 @@ test_example "examples/4-built-in-evaluators" "4-built-in-evaluators"
 test_example "examples/5-custom-evaluators" "5-custom-evaluators"
 test_example "examples/6-conversational-evaluation" "6-conversational-evaluation"
 test_example "examples/7-openai-provider" "7-openai-provider"
+test_example "examples/8-bedrock-provider" "8-bedrock-provider"
 test_example "examples/9-multiple-providers" "9-multiple-providers"
+test_example "examples/10-dataset-formats" "10-dataset-formats"
+test_example "examples/18-rag-evaluation" "18-rag-evaluation"
 test_example "examples/19-agent-evaluation" "19-agent-evaluation"
-
-# Note: examples_new directory contains experimental code that references
-# non-existent pkg/gophereval package - skipping these for now
-# test_example "examples_new/programmatic" "new-programmatic"
-# test_example "examples_new/rag_evaluation" "new-rag-evaluation"
 
 # Summary
 echo ""

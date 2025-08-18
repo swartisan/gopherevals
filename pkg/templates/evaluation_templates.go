@@ -23,8 +23,8 @@ package templates
 import (
 	"context"
 	"fmt"
+	"strings"
 
-	"github.com/swartisan/gopherevals/pkg/evaluation"
 	"github.com/swartisan/gopherevals/pkg/gophereval"
 )
 
@@ -55,7 +55,7 @@ func (t *EvaluationTemplate) Evaluate(ctx context.Context, model gophereval.Mode
 		for _, metric := range t.Metrics {
 			result, err := metric.Evaluate(ctx, testCase)
 			if err != nil {
-				return nil, fmt.Errorf("evaluation failed for metric %s: %w", metric.GetName(), err)
+				return nil, fmt.Errorf("evaluation failed for metric %s: %w", metric.Name(), err)
 			}
 			allResults = append(allResults, result)
 		}
@@ -75,15 +75,12 @@ func (t *EvaluationTemplate) CalculateOverallScore(results []gophereval.Evaluati
 		return sum / float64(len(results))
 	}
 	
-	// Weighted average
+	// Weighted average - for now use equal weights since we don't have metric names in results
 	weightedSum := 0.0
 	totalWeight := 0.0
 	
 	for _, result := range results {
-		weight, exists := t.Weights[result.MetricName]
-		if !exists {
-			weight = 1.0
-		}
+		weight := 1.0 // Default weight
 		weightedSum += result.Score * weight
 		totalWeight += weight
 	}
@@ -591,5 +588,3 @@ func (r *TemplateRecommender) Recommend(description string) []string {
 	return recommendations
 }
 
-// Imports needed for strings operations
-import "strings"

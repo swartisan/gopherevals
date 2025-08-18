@@ -36,9 +36,8 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"strings"
 	"time"
-
-	"github.com/swartisan/gopherevals/pkg/evaluation"
 )
 
 // StatisticalTest represents a statistical test configuration and results

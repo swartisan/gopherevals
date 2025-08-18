@@ -33,23 +33,23 @@ package streaming
 import (
 	"context"
 	"fmt"
+	"math"
 	"sync"
 	"time"
 
-	"github.com/swartisan/gopherevals/pkg/evaluation"
 	"github.com/swartisan/gopherevals/pkg/gophereval"
 )
 
-// StreamingEvaluator performs real-time evaluation of LLM outputs
-type StreamingEvaluator struct {
-	metrics          []gophereval.Metric
+// RealtimeEvaluator performs real-time evaluation of LLM outputs
+type RealtimeEvaluator struct {
+	evalMetrics      []gophereval.Metric
 	windowSize       time.Duration
 	alertThresholds  map[string]float64
 	adaptiveMode     bool
 	bufferSize       int
 	results          chan StreamingResult
 	alerts           chan Alert
-	metrics          chan MetricUpdate
+	metricsChannel   chan MetricUpdate
 	shutdown         chan struct{}
 	wg               sync.WaitGroup
 	mu               sync.RWMutex
@@ -139,21 +139,21 @@ type StatisticalModel struct {
 	count  int
 }
 
-// StreamingEvaluatorBuilder builds a streaming evaluator
-type StreamingEvaluatorBuilder struct {
-	evaluator *StreamingEvaluator
+// RealtimeEvaluatorBuilder builds a realtime evaluator
+type RealtimeEvaluatorBuilder struct {
+	evaluator *RealtimeEvaluator
 }
 
-// NewStreamingEvaluator creates a new streaming evaluator builder
-func NewStreamingEvaluator() *StreamingEvaluatorBuilder {
-	return &StreamingEvaluatorBuilder{
-		evaluator: &StreamingEvaluator{
+// NewRealtimeEvaluator creates a new realtime evaluator builder
+func NewRealtimeEvaluator() *RealtimeEvaluatorBuilder {
+	return &RealtimeEvaluatorBuilder{
+		evaluator: &RealtimeEvaluator{
 			windowSize:      5 * time.Minute,
 			alertThresholds: make(map[string]float64),
 			bufferSize:      1000,
 			results:         make(chan StreamingResult, 1000),
 			alerts:          make(chan Alert, 100),
-			metrics:         make(chan MetricUpdate, 1000),
+			metricsChannel:         make(chan MetricUpdate, 1000),
 			shutdown:        make(chan struct{}),
 			historicalStats: make(map[string]*HistoricalStats),
 			windowData:      &SlidingWindow{
@@ -170,42 +170,42 @@ func NewStreamingEvaluator() *StreamingEvaluatorBuilder {
 }
 
 // WithMetrics sets the evaluation metrics
-func (b *StreamingEvaluatorBuilder) WithMetrics(metrics []gophereval.Metric) *StreamingEvaluatorBuilder {
-	b.evaluator.metrics = metrics
+func (b *RealtimeEvaluatorBuilder) WithMetrics(metrics []gophereval.Metric) *RealtimeEvaluatorBuilder {
+	b.evaluator.evalMetrics = metrics
 	return b
 }
 
 // WithWindow sets the sliding window size
-func (b *StreamingEvaluatorBuilder) WithWindow(window time.Duration) *StreamingEvaluatorBuilder {
+func (b *RealtimeEvaluatorBuilder) WithWindow(window time.Duration) *RealtimeEvaluatorBuilder {
 	b.evaluator.windowSize = window
 	return b
 }
 
 // WithAlertThresholds sets alert thresholds for metrics
-func (b *StreamingEvaluatorBuilder) WithAlertThresholds(thresholds map[string]float64) *StreamingEvaluatorBuilder {
+func (b *RealtimeEvaluatorBuilder) WithAlertThresholds(thresholds map[string]float64) *RealtimeEvaluatorBuilder {
 	b.evaluator.alertThresholds = thresholds
 	return b
 }
 
 // WithAdaptiveMode enables adaptive threshold learning
-func (b *StreamingEvaluatorBuilder) WithAdaptiveMode(enabled bool) *StreamingEvaluatorBuilder {
+func (b *RealtimeEvaluatorBuilder) WithAdaptiveMode(enabled bool) *RealtimeEvaluatorBuilder {
 	b.evaluator.adaptiveMode = enabled
 	return b
 }
 
 // WithBufferSize sets the internal buffer size
-func (b *StreamingEvaluatorBuilder) WithBufferSize(size int) *StreamingEvaluatorBuilder {
+func (b *RealtimeEvaluatorBuilder) WithBufferSize(size int) *RealtimeEvaluatorBuilder {
 	b.evaluator.bufferSize = size
 	return b
 }
 
 // Build creates the configured streaming evaluator
-func (b *StreamingEvaluatorBuilder) Build() *StreamingEvaluator {
+func (b *RealtimeEvaluatorBuilder) Build() *RealtimeEvaluator {
 	return b.evaluator
 }
 
 // Start begins the streaming evaluation process
-func (e *StreamingEvaluator) Start(ctx context.Context) error {
+func (e *RealtimeEvaluator) Start(ctx context.Context) error {
 	e.wg.Add(3)
 	
 	// Start window maintenance goroutine
@@ -221,31 +221,31 @@ func (e *StreamingEvaluator) Start(ctx context.Context) error {
 }
 
 // Stop gracefully shuts down the streaming evaluator
-func (e *StreamingEvaluator) Stop() error {
+func (e *RealtimeEvaluator) Stop() error {
 	close(e.shutdown)
 	e.wg.Wait()
 	
 	close(e.results)
 	close(e.alerts)
-	close(e.metrics)
+	close(e.metricsChannel)
 	
 	return nil
 }
 
 // Evaluate performs streaming evaluation of a test case
-func (e *StreamingEvaluator) Evaluate(ctx context.Context, testCase gophereval.LLMTestCase) error {
+func (e *RealtimeEvaluator) Evaluate(ctx context.Context, testCase gophereval.LLMTestCase) error {
 	metricScores := make(map[string]float64)
 	var totalScore float64
 	var count int
 	
 	// Evaluate with each metric
-	for _, metric := range e.metrics {
+	for _, metric := range e.evalMetrics {
 		result, err := metric.Evaluate(ctx, testCase)
 		if err != nil {
 			continue // Skip failed metrics
 		}
 		
-		metricName := metric.GetName()
+		metricName := metric.Name()
 		metricScores[metricName] = result.Score
 		totalScore += result.Score
 		count++
@@ -321,22 +321,22 @@ func (e *StreamingEvaluator) Evaluate(ctx context.Context, testCase gophereval.L
 }
 
 // Results returns the channel for streaming results
-func (e *StreamingEvaluator) Results() <-chan StreamingResult {
+func (e *RealtimeEvaluator) Results() <-chan StreamingResult {
 	return e.results
 }
 
 // Alerts returns the channel for quality alerts
-func (e *StreamingEvaluator) Alerts() <-chan Alert {
+func (e *RealtimeEvaluator) Alerts() <-chan Alert {
 	return e.alerts
 }
 
 // Metrics returns the channel for metric updates
-func (e *StreamingEvaluator) Metrics() <-chan MetricUpdate {
-	return e.metrics
+func (e *RealtimeEvaluator) Metrics() <-chan MetricUpdate {
+	return e.metricsChannel
 }
 
 // maintainWindow maintains the sliding window data
-func (e *StreamingEvaluator) maintainWindow(ctx context.Context) {
+func (e *RealtimeEvaluator) maintainWindow(ctx context.Context) {
 	defer e.wg.Done()
 	
 	ticker := time.NewTicker(10 * time.Second)
@@ -361,7 +361,7 @@ func (e *StreamingEvaluator) maintainWindow(ctx context.Context) {
 }
 
 // detectAnomalies runs anomaly detection
-func (e *StreamingEvaluator) detectAnomalies(ctx context.Context) {
+func (e *RealtimeEvaluator) detectAnomalies(ctx context.Context) {
 	defer e.wg.Done()
 	
 	ticker := time.NewTicker(30 * time.Second)
@@ -385,7 +385,7 @@ func (e *StreamingEvaluator) detectAnomalies(ctx context.Context) {
 }
 
 // exportMetrics exports metrics for monitoring systems
-func (e *StreamingEvaluator) exportMetrics(ctx context.Context) {
+func (e *RealtimeEvaluator) exportMetrics(ctx context.Context) {
 	defer e.wg.Done()
 	
 	ticker := time.NewTicker(5 * time.Second)
@@ -406,7 +406,7 @@ func (e *StreamingEvaluator) exportMetrics(ctx context.Context) {
 				}
 				
 				select {
-				case e.metrics <- update:
+				case e.metricsChannel <- update:
 				default:
 					// Channel full, skip
 				}
@@ -422,7 +422,7 @@ func (e *StreamingEvaluator) exportMetrics(ctx context.Context) {
 
 // Helper methods
 
-func (e *StreamingEvaluator) triggerAlert(alert Alert) {
+func (e *RealtimeEvaluator) triggerAlert(alert Alert) {
 	select {
 	case e.alerts <- alert:
 	default:
@@ -430,7 +430,7 @@ func (e *StreamingEvaluator) triggerAlert(alert Alert) {
 	}
 }
 
-func (e *StreamingEvaluator) calculateSeverity(value, threshold float64) string {
+func (e *RealtimeEvaluator) calculateSeverity(value, threshold float64) string {
 	ratio := value / threshold
 	
 	if ratio < 0.5 {
@@ -443,7 +443,7 @@ func (e *StreamingEvaluator) calculateSeverity(value, threshold float64) string 
 	return "low"
 }
 
-func (e *StreamingEvaluator) calculateTrend() string {
+func (e *RealtimeEvaluator) calculateTrend() string {
 	recent := e.windowData.GetRecentScores(10)
 	older := e.windowData.GetOlderScores(10)
 	
@@ -463,7 +463,7 @@ func (e *StreamingEvaluator) calculateTrend() string {
 	return "stable"
 }
 
-func (e *StreamingEvaluator) updateHistoricalStats(metricScores map[string]float64, overallScore float64) {
+func (e *RealtimeEvaluator) updateHistoricalStats(metricScores map[string]float64, overallScore float64) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	
@@ -486,7 +486,7 @@ func (e *StreamingEvaluator) updateHistoricalStats(metricScores map[string]float
 	}
 }
 
-func (e *StreamingEvaluator) updateAdaptiveThresholds() {
+func (e *RealtimeEvaluator) updateAdaptiveThresholds() {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	
@@ -514,7 +514,7 @@ func (e *StreamingEvaluator) updateAdaptiveThresholds() {
 	}
 }
 
-func (e *StreamingEvaluator) exportMetricUpdate(metricScores map[string]float64) {
+func (e *RealtimeEvaluator) exportMetricUpdate(metricScores map[string]float64) {
 	for name, value := range metricScores {
 		update := MetricUpdate{
 			Name:      fmt.Sprintf("gopherevals.evaluation.%s", name),
@@ -526,7 +526,7 @@ func (e *StreamingEvaluator) exportMetricUpdate(metricScores map[string]float64)
 		}
 		
 		select {
-		case e.metrics <- update:
+		case e.metricsChannel <- update:
 		default:
 			// Channel full, skip
 		}
@@ -752,5 +752,3 @@ func average(values []float64) float64 {
 	return sum / float64(len(values))
 }
 
-// Import math package
-import "math"

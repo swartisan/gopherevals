@@ -34,9 +34,7 @@ import (
 	"encoding/csv"
 	"encoding/json"
 	"fmt"
-	"io"
 	"math"
-	"net/http"
 	"os"
 	"path/filepath"
 	"sort"
@@ -45,7 +43,6 @@ import (
 	"time"
 
 	"github.com/swartisan/gopherevals/pkg/evaluation"
-	"github.com/swartisan/gopherevals/pkg/gophereval"
 )
 
 // BenchmarkResult represents results from a standard benchmark evaluation

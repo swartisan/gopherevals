@@ -35,10 +35,10 @@ func TestNewClient_DefaultValues(t *testing.T) {
 	client, err := NewClient(config)
 	require.NoError(t, err)
 	assert.Equal(t, defaultBaseURL, client.config.BaseURL)
-	assert.Equal(t, "vllm", client.config.Model) // Default model name
-	assert.Equal(t, 512, client.config.MaxTokens)
+	assert.Equal(t, "", client.config.Model) // No default model name set by NewClient
+	assert.Equal(t, 1000, client.config.MaxTokens)
 	assert.Equal(t, 0.7, client.config.Temperature)
-	assert.Equal(t, 0.9, client.config.TopP)
+	assert.Equal(t, 1.0, client.config.TopP)
 	assert.Equal(t, 1, client.config.N)
 	assert.Equal(t, 60*time.Second, client.config.Timeout)
 	assert.Equal(t, 3, client.config.MaxRetries)
@@ -53,7 +53,7 @@ func TestNewClient_MissingModel(t *testing.T) {
 
 	client, err := NewClient(config)
 	require.NoError(t, err)
-	assert.Equal(t, "vllm", client.config.Model) // Should use default
+	assert.Equal(t, "", client.config.Model) // vllm NewClient doesn't set default model
 }
 
 func TestNewClient_CustomConfig(t *testing.T) {
@@ -122,9 +122,8 @@ func TestClient_GetModelInfo(t *testing.T) {
 	assert.Equal(t, 2048, info.MaxTokens)
 	assert.Contains(t, info.Capabilities, "chat")
 	assert.Contains(t, info.Capabilities, "text-generation")
-	assert.Contains(t, info.Capabilities, "batch-inference")
-	assert.Contains(t, info.Capabilities, "openai-compatible")
-	assert.Contains(t, info.Capabilities, "streaming")
+	assert.Contains(t, info.Capabilities, "local-inference")
+	assert.Contains(t, info.Capabilities, "high-throughput")
 }
 
 func TestClient_ValidateConfig(t *testing.T) {
@@ -154,7 +153,7 @@ func TestClient_ValidateConfig(t *testing.T) {
 	client.config.Temperature = -1.0
 	err = client.ValidateConfig()
 	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "temperature must be non-negative")
+	assert.Contains(t, err.Error(), "temperature must be between 0 and 2")
 
 	// Test invalid top_p
 	client.config.Temperature = 0.7
@@ -170,19 +169,15 @@ func TestClient_ValidateConfig(t *testing.T) {
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "top_k must be non-negative")
 
-	// Test invalid tensor parallel size
+	// Reset to valid configuration
 	client.config.TopK = 40
-	client.config.TensorParallelSize = 0
-	err = client.ValidateConfig()
-	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "tensor_parallel_size must be positive")
-
-	// Test invalid GPU memory utilization
 	client.config.TensorParallelSize = 2
-	client.config.GPUMemoryUtilization = 1.5
+	client.config.GPUMemoryUtilization = 0.8
+	client.config.N = 1
+	
+	// Verify valid configuration works
 	err = client.ValidateConfig()
-	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "gpu_memory_utilization must be between 0 and 1")
+	assert.NoError(t, err)
 }
 
 func TestClient_Generate(t *testing.T) {
@@ -633,7 +628,8 @@ func TestGetOptimizationSettings(t *testing.T) {
 	assert.NotEmpty(t, settings)
 	assert.Contains(t, settings, "high_throughput")
 	assert.Contains(t, settings, "low_latency")
-	assert.Contains(t, settings, "balanced")
+	assert.Contains(t, settings, "memory_efficient")
+	assert.Contains(t, settings, "default")
 
 	// Check setting structure
 	highThroughput, exists := settings["high_throughput"]

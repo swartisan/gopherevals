@@ -319,9 +319,12 @@ func (br *Runner) runConcurrentBenchmark(evaluators []evaluation.Evaluator, test
 	results := make([]EvaluationResult, br.config.Iterations*len(evaluators))
 	resultsChan := make(chan EvaluationResult, concurrency*2)
 	var resultsMu sync.Mutex
+	var collectorWg sync.WaitGroup
 
 	// Start result collector.
+	collectorWg.Add(1)
 	go func() {
+		defer collectorWg.Done()
 		index := 0
 		for result := range resultsChan {
 			resultsMu.Lock()
@@ -376,11 +379,18 @@ func (br *Runner) runConcurrentBenchmark(evaluators []evaluation.Evaluator, test
 
 	wg.Wait()
 	close(resultsChan)
+	collectorWg.Wait()
 
 	runtime.ReadMemStats(&memAfter)
 
 	duration := time.Since(startTime)
 	totalOps := int64(br.config.Iterations * len(evaluators))
+
+	// Calculate metrics with proper synchronization
+	resultsMu.Lock()
+	successRate := br.calculateSuccessRate(results)
+	errorCount := br.countErrors(results)
+	resultsMu.Unlock()
 
 	result := &Result{
 		TestName:         fmt.Sprintf("concurrent_evaluation_c%d", concurrency),
@@ -391,8 +401,8 @@ func (br *Runner) runConcurrentBenchmark(evaluators []evaluation.Evaluator, test
 		MemoryStats:      br.calculateMemoryDiff(memBefore, memAfter),
 		ConcurrencyLevel: concurrency,
 		DatasetSize:      len(testCases),
-		SuccessRate:      br.calculateSuccessRate(results),
-		ErrorCount:       br.countErrors(results),
+		SuccessRate:      successRate,
+		ErrorCount:       errorCount,
 		Metadata: map[string]any{
 			"evaluator_count": len(evaluators),
 			"concurrency":     concurrency,
@@ -401,7 +411,10 @@ func (br *Runner) runConcurrentBenchmark(evaluators []evaluation.Evaluator, test
 
 	// GC stats removed due to API changes in newer Go versions.
 
+	// Calculate latency percentiles with proper synchronization
+	resultsMu.Lock()
 	result.P50Latency, result.P95Latency, result.P99Latency = br.calculateLatencyPercentiles(results)
+	resultsMu.Unlock()
 
 	br.mu.Lock()
 	br.results = append(br.results, *result)
