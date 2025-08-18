@@ -2,6 +2,7 @@ package benchmark
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"runtime"
 	"sync/atomic"
@@ -11,7 +12,7 @@ import (
 	"github.com/swartisan/gopherevals/pkg/evaluation"
 )
 
-// MockEvaluator for testing
+// MockEvaluator for testing.
 type MockEvaluator struct {
 	name      string
 	latency   time.Duration
@@ -31,25 +32,25 @@ func (m *MockEvaluator) Name() string {
 	return m.name
 }
 
-func (m *MockEvaluator) Evaluate(ctx context.Context, input, output, expected string, contextData map[string]interface{}) (evaluation.EvaluationResult, error) {
+func (m *MockEvaluator) Evaluate(_ context.Context, _, _, _ string, _ map[string]any) (evaluation.EvaluationResult, error) {
 	callCount := atomic.AddInt64(&m.callCount, 1)
 
-	// Simulate processing time
+	// Simulate processing time.
 	if m.latency > 0 {
 		time.Sleep(m.latency)
 	}
 
-	// Simulate errors based on error rate
+	// Simulate errors based on error rate.
 	if float64(callCount)*m.errorRate >= 1.0 && callCount%int64(1.0/m.errorRate) == 0 {
-		return evaluation.EvaluationResult{}, fmt.Errorf("simulated error")
+		return evaluation.EvaluationResult{}, errors.New("simulated error")
 	}
 
-	// Return a basic result
+	// Return a basic result.
 	return evaluation.EvaluationResult{
 		Score:       0.8,
 		Passed:      true,
 		Explanation: "Mock evaluation result",
-		Metadata: map[string]interface{}{
+		Metadata: map[string]any{
 			"test":       true,
 			"call_count": callCount,
 		},
@@ -70,10 +71,10 @@ func TestBenchmarkRunner_BenchmarkEvaluator(t *testing.T) {
 
 	runner := NewRunner(config)
 
-	// Create test evaluator
+	// Create test evaluator.
 	evaluator := NewMockEvaluator("test_evaluator", 1*time.Millisecond, 0.01)
 
-	// Create test cases
+	// Create test cases.
 	testCases := []TestCase{
 		{
 			Input:    "What is the capital of France?",
@@ -89,13 +90,13 @@ func TestBenchmarkRunner_BenchmarkEvaluator(t *testing.T) {
 		},
 	}
 
-	// Run benchmark
+	// Run benchmark.
 	result, err := runner.BenchmarkEvaluator(evaluator, testCases)
 	if err != nil {
 		t.Fatalf("Benchmark failed: %v", err)
 	}
 
-	// Validate results
+	// Validate results.
 	if result.TotalOperations != 100 {
 		t.Errorf("Expected 100 operations, got %d", result.TotalOperations)
 	}
@@ -112,7 +113,7 @@ func TestBenchmarkRunner_BenchmarkEvaluator(t *testing.T) {
 		t.Errorf("Expected test name 'evaluator_test_evaluator', got '%s'", result.TestName)
 	}
 
-	// Validate memory stats
+	// Validate memory stats.
 	if result.MemoryStats.AllocBytes == 0 && result.MemoryStats.TotalAllocBytes == 0 {
 		t.Error("Expected non-zero memory statistics")
 	}
@@ -139,7 +140,7 @@ func TestBenchmarkRunner_ConcurrentEvaluations(t *testing.T) {
 
 	runner := NewRunner(config)
 
-	// Create multiple test evaluators
+	// Create multiple test evaluators.
 	evaluators := []evaluation.Evaluator{
 		NewMockEvaluator("fast_evaluator", 500*time.Microsecond, 0.005),
 		NewMockEvaluator("medium_evaluator", 2*time.Millisecond, 0.01),
@@ -161,7 +162,7 @@ func TestBenchmarkRunner_ConcurrentEvaluations(t *testing.T) {
 		t.Errorf("Expected %d results, got %d", len(config.ConcurrencyLevels), len(results))
 	}
 
-	// Validate that higher concurrency levels show improved throughput
+	// Validate that higher concurrency levels show improved throughput.
 	var lastOpsPerSec float64
 	for i, result := range results {
 		t.Logf("Concurrency %d: %.2f ops/sec, %.2f%% success rate",
@@ -208,7 +209,7 @@ func TestBenchmarkRunner_DatasetScaling(t *testing.T) {
 		t.Errorf("Expected %d results, got %d", len(config.DatasetSizes), len(results))
 	}
 
-	// Validate scaling behavior
+	// Validate scaling behavior.
 	for i, result := range results {
 		expectedSize := config.DatasetSizes[i]
 		if result.DatasetSize != expectedSize {
@@ -237,32 +238,32 @@ func TestBenchmarkRunner_SaveAndLoadResults(t *testing.T) {
 		{Input: "Save test", Output: "Save result", Context: "save_ctx"},
 	}
 
-	// Run benchmark
+	// Run benchmark.
 	_, err := runner.BenchmarkEvaluator(evaluator, testCases)
 	if err != nil {
 		t.Fatalf("Benchmark failed: %v", err)
 	}
 
-	// Save results
+	// Save results.
 	if err := runner.SaveResults(); err != nil {
 		t.Fatalf("Failed to save results: %v", err)
 	}
 
-	// Verify results were saved
+	// Verify results were saved.
 	results := runner.GetResults()
 	if len(results) != 1 {
 		t.Errorf("Expected 1 result, got %d", len(results))
 	}
 
-	// Generate report
+	// Generate report.
 	report := runner.GenerateReport()
-	if len(report) == 0 {
+	if report == "" {
 		t.Error("Expected non-empty report")
 	}
 
 	t.Logf("Generated report length: %d characters", len(report))
 
-	// Clear results
+	// Clear results.
 	runner.ClearResults()
 	clearedResults := runner.GetResults()
 	if len(clearedResults) != 0 {
@@ -284,10 +285,10 @@ func TestBenchmarkRunner_MemoryUsage(t *testing.T) {
 
 	runner := NewRunner(config)
 
-	// Create evaluator that allocates memory
+	// Create evaluator that allocates memory.
 	evaluator := &MemoryIntensiveEvaluator{
 		name:      "memory_test",
-		allocSize: 1024, // 1KB per evaluation
+		allocSize: 1024, // 1KB per evaluation.
 	}
 
 	testCases := []TestCase{
@@ -299,7 +300,7 @@ func TestBenchmarkRunner_MemoryUsage(t *testing.T) {
 		t.Fatalf("Memory benchmark failed: %v", err)
 	}
 
-	// Validate memory tracking
+	// Validate memory tracking.
 	if result.MemoryStats.TotalAllocBytes == 0 {
 		t.Error("Expected non-zero total allocated bytes")
 	}
@@ -314,7 +315,7 @@ func TestBenchmarkRunner_MemoryUsage(t *testing.T) {
 	t.Logf("GC cycles: %d", result.MemoryStats.NumGC)
 }
 
-// MemoryIntensiveEvaluator for testing memory allocation patterns
+// MemoryIntensiveEvaluator for testing memory allocation patterns.
 type MemoryIntensiveEvaluator struct {
 	name      string
 	allocSize int
@@ -324,14 +325,14 @@ func (m *MemoryIntensiveEvaluator) Name() string {
 	return m.name
 }
 
-func (m *MemoryIntensiveEvaluator) Evaluate(ctx context.Context, input, output, expected string, contextData map[string]interface{}) (evaluation.EvaluationResult, error) {
-	// Allocate memory to test memory tracking
+func (m *MemoryIntensiveEvaluator) Evaluate(ctx context.Context, input, output, expected string, contextData map[string]any) (evaluation.EvaluationResult, error) {
+	// Allocate memory to test memory tracking.
 	data := make([]byte, m.allocSize)
 	for i := range data {
 		data[i] = byte(i % 256)
 	}
 
-	// Create some temporary strings to trigger allocations
+	// Create some temporary strings to trigger allocations.
 	temp := fmt.Sprintf("Processing: %s -> %s (expected: %s, data: %d bytes)",
 		input, output, expected, len(data))
 
@@ -339,14 +340,14 @@ func (m *MemoryIntensiveEvaluator) Evaluate(ctx context.Context, input, output, 
 		Score:       0.85,
 		Passed:      true,
 		Explanation: "Memory intensive evaluation",
-		Metadata: map[string]interface{}{
+		Metadata: map[string]any{
 			"allocated_bytes": len(data),
 			"temp_string_len": len(temp),
 		},
 	}, nil
 }
 
-// Benchmark functions for go test -bench
+// Benchmark functions for go test -bench.
 
 func BenchmarkEvaluatorPerformance(b *testing.B) {
 	evaluator := NewMockEvaluator("bench_evaluator", 100*time.Microsecond, 0.0)
@@ -359,8 +360,8 @@ func BenchmarkEvaluatorPerformance(b *testing.B) {
 	b.ResetTimer()
 
 	for i := 0; i < b.N; i++ {
-		ctx := context.Background()
-		_, err := evaluator.Evaluate(ctx, testCase.Input, testCase.Output, testCase.Expected, map[string]interface{}{"context": testCase.Context})
+		ctx := b.Context()
+		_, err := evaluator.Evaluate(ctx, testCase.Input, testCase.Output, testCase.Expected, map[string]any{"context": testCase.Context})
 		if err != nil {
 			b.Fatalf("Evaluation failed: %v", err)
 		}
@@ -385,8 +386,8 @@ func BenchmarkConcurrentEvaluations(b *testing.B) {
 	b.RunParallel(func(pb *testing.PB) {
 		for pb.Next() {
 			for _, evaluator := range evaluators {
-				ctx := context.Background()
-				_, err := evaluator.Evaluate(ctx, testCase.Input, testCase.Output, testCase.Expected, map[string]interface{}{"context": testCase.Context})
+				ctx := b.Context()
+				_, err := evaluator.Evaluate(ctx, testCase.Input, testCase.Output, testCase.Expected, map[string]any{"context": testCase.Context})
 				if err != nil {
 					b.Fatalf("Concurrent evaluation failed: %v", err)
 				}
@@ -413,8 +414,8 @@ func BenchmarkMemoryAllocation(b *testing.B) {
 	runtime.ReadMemStats(&memBefore)
 
 	for i := 0; i < b.N; i++ {
-		ctx := context.Background()
-		_, err := evaluator.Evaluate(ctx, testCase.Input, testCase.Output, testCase.Expected, map[string]interface{}{"context": testCase.Context})
+		ctx := b.Context()
+		_, err := evaluator.Evaluate(ctx, testCase.Input, testCase.Output, testCase.Expected, map[string]any{"context": testCase.Context})
 		if err != nil {
 			b.Fatalf("Memory benchmark failed: %v", err)
 		}
@@ -427,7 +428,7 @@ func BenchmarkMemoryAllocation(b *testing.B) {
 }
 
 func BenchmarkRealEvaluators(b *testing.B) {
-	// Test with real evaluators if available
+	// Test with real evaluators if available.
 	jsonEvaluator := NewMockEvaluator("json_validity", 10*time.Millisecond, 0.05)
 	execTimeEvaluator := NewMockEvaluator("execution_time", 50*time.Millisecond, 0.02)
 
@@ -457,8 +458,8 @@ func BenchmarkRealEvaluators(b *testing.B) {
 	for _, tc := range testCases {
 		b.Run(tc.name, func(b *testing.B) {
 			for i := 0; i < b.N; i++ {
-				ctx := context.Background()
-				_, err := tc.evaluator.Evaluate(ctx, tc.input, tc.output, "", map[string]interface{}{"context": tc.context})
+				ctx := b.Context()
+				_, err := tc.evaluator.Evaluate(ctx, tc.input, tc.output, "", map[string]any{"context": tc.context})
 				if err != nil {
 					b.Fatalf("Real evaluator %s failed: %v", tc.name, err)
 				}

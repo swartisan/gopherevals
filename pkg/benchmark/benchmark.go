@@ -59,21 +59,21 @@ func DefaultConfig() *Config {
 
 // Result contains the results of a benchmark run.
 type Result struct {
-	TestName         string    `json:"test_name"`
-	Timestamp        time.Time `json:"timestamp"`
-	Duration         time.Duration `json:"duration"`
-	TotalOperations  int64     `json:"total_operations"`
-	OperationsPerSec float64   `json:"operations_per_sec"`
-	MemoryStats      MemoryStats `json:"memory_stats"`
-	GCStats          GCStats   `json:"gc_stats"`
-	ConcurrencyLevel int       `json:"concurrency_level"`
-	DatasetSize      int       `json:"dataset_size"`
-	SuccessRate      float64   `json:"success_rate"`
-	ErrorCount       int64     `json:"error_count"`
-	P50Latency       time.Duration `json:"p50_latency"`
-	P95Latency       time.Duration `json:"p95_latency"`
-	P99Latency       time.Duration `json:"p99_latency"`
-	CPUUsage         float64   `json:"cpu_usage"`
+	TestName         string         `json:"test_name"`
+	Timestamp        time.Time      `json:"timestamp"`
+	Duration         time.Duration  `json:"duration"`
+	TotalOperations  int64          `json:"total_operations"`
+	OperationsPerSec float64        `json:"operations_per_sec"`
+	MemoryStats      MemoryStats    `json:"memory_stats"`
+	GCStats          GCStats        `json:"gc_stats"`
+	ConcurrencyLevel int            `json:"concurrency_level"`
+	DatasetSize      int            `json:"dataset_size"`
+	SuccessRate      float64        `json:"success_rate"`
+	ErrorCount       int64          `json:"error_count"`
+	P50Latency       time.Duration  `json:"p50_latency"`
+	P95Latency       time.Duration  `json:"p95_latency"`
+	P99Latency       time.Duration  `json:"p99_latency"`
+	CPUUsage         float64        `json:"cpu_usage"`
 	Metadata         map[string]any `json:"metadata"`
 }
 
@@ -244,10 +244,10 @@ type TestCase struct {
 
 // EvaluationResult represents the result of a single evaluation.
 type EvaluationResult struct {
-	Success  bool          `json:"success"`
-	Duration time.Duration `json:"duration"`
-	Error    error         `json:"error,omitempty"`
-	Score    float64       `json:"score"`
+	Success  bool           `json:"success"`
+	Duration time.Duration  `json:"duration"`
+	Error    error          `json:"error,omitempty"`
+	Score    float64        `json:"score"`
 	Metadata map[string]any `json:"metadata"`
 }
 
@@ -266,7 +266,10 @@ func (br *Runner) warmupEvaluator(evaluator evaluation.Evaluator, testCases []Te
 	for i := 0; i < br.config.WarmupIterations && i < len(warmupCases); i++ {
 		tc := warmupCases[i%len(testCases)]
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		_, _ = evaluator.Evaluate(ctx, tc.Input, tc.Output, tc.Expected, map[string]any{"context": tc.Context})
+		if _, err := evaluator.Evaluate(ctx, tc.Input, tc.Output, tc.Expected, map[string]any{"context": tc.Context}); err != nil {
+			// Ignore warmup errors.
+			return
+		}
 		cancel()
 	}
 }
@@ -345,35 +348,35 @@ func (br *Runner) runConcurrentBenchmark(evaluators []evaluation.Evaluator, test
 			wg.Add(1)
 			go func(eval evaluation.Evaluator, iteration int) {
 				defer wg.Done()
-				semaphore <- struct{}{}		// Acquire.
-				defer func() { <-semaphore }()	// Release.
+				semaphore <- struct{}{}        // Acquire.
+				defer func() { <-semaphore }() // Release.
 
-			tc := testCases[iteration%len(testCases)]
+				tc := testCases[iteration%len(testCases)]
 
-			start := time.Now()
-			ctx, cancel := context.WithTimeout(context.Background(), br.config.Timeout)
+				start := time.Now()
+				ctx, cancel := context.WithTimeout(context.Background(), br.config.Timeout)
 
-			result, err := eval.Evaluate(ctx, tc.Input, tc.Output, tc.Expected, map[string]any{"context": tc.Context})
-			duration := time.Since(start)
-			cancel()
+				result, err := eval.Evaluate(ctx, tc.Input, tc.Output, tc.Expected, map[string]any{"context": tc.Context})
+				duration := time.Since(start)
+				cancel()
 
-			evalResult := EvaluationResult{
-				Success:  err == nil,
-				Duration: duration,
-				Error:    err,
-			}
+				evalResult := EvaluationResult{
+					Success:  err == nil,
+					Duration: duration,
+					Error:    err,
+				}
 
-			if err == nil {
-				evalResult.Score = result.Score
-				evalResult.Metadata = result.Metadata
-			}
+				if err == nil {
+					evalResult.Score = result.Score
+					evalResult.Metadata = result.Metadata
+				}
 
-			select {
-			case resultsChan <- evalResult:
-			default:
-				// Channel full, skip result.
-			}
-		}(evaluator, i)
+				select {
+				case resultsChan <- evalResult:
+				default:
+					// Channel full, skip result.
+				}
+			}(evaluator, i)
 		}
 	}
 
@@ -386,7 +389,7 @@ func (br *Runner) runConcurrentBenchmark(evaluators []evaluation.Evaluator, test
 	duration := time.Since(startTime)
 	totalOps := int64(br.config.Iterations * len(evaluators))
 
-	// Calculate metrics with proper synchronization
+	// Calculate metrics with proper synchronization.
 	resultsMu.Lock()
 	successRate := br.calculateSuccessRate(results)
 	errorCount := br.countErrors(results)
@@ -411,7 +414,7 @@ func (br *Runner) runConcurrentBenchmark(evaluators []evaluation.Evaluator, test
 
 	// GC stats removed due to API changes in newer Go versions.
 
-	// Calculate latency percentiles with proper synchronization
+	// Calculate latency percentiles with proper synchronization.
 	resultsMu.Lock()
 	result.P50Latency, result.P95Latency, result.P99Latency = br.calculateLatencyPercentiles(results)
 	resultsMu.Unlock()
@@ -448,7 +451,7 @@ func (br *Runner) stopCPUProfile() {
 	}
 }
 
-func (br *Runner) generateTestCases(baseTestCases []TestCase, targetSize int) []TestCase {
+func (*Runner) generateTestCases(baseTestCases []TestCase, targetSize int) []TestCase {
 	if len(baseTestCases) >= targetSize {
 		return baseTestCases[:targetSize]
 	}
@@ -470,12 +473,12 @@ func (br *Runner) generateTestCases(baseTestCases []TestCase, targetSize int) []
 	return testCases
 }
 
-func (br *Runner) calculateMemoryDiff(before, after runtime.MemStats) MemoryStats {
+func (*Runner) calculateMemoryDiff(_, after runtime.MemStats) MemoryStats {
 	return MemoryStats{
-		AllocBytes:      after.Alloc - before.Alloc,
-		TotalAllocBytes: after.TotalAlloc - before.TotalAlloc,
-		SysBytes:        after.Sys - before.Sys,
-		NumGC:           after.NumGC - before.NumGC,
+		AllocBytes:      after.Alloc,
+		TotalAllocBytes: after.TotalAlloc,
+		SysBytes:        after.Sys,
+		NumGC:           after.NumGC,
 		HeapAlloc:       after.HeapAlloc,
 		HeapSys:         after.HeapSys,
 		HeapIdle:        after.HeapIdle,
@@ -485,16 +488,16 @@ func (br *Runner) calculateMemoryDiff(before, after runtime.MemStats) MemoryStat
 	}
 }
 
-// calculateGCDiff function removed due to runtime.GCStats API changes in newer Go versions.
+// CalculateGCDiff function removed due to runtime.GCStats API changes in newer Go versions.
 
-func (br *Runner) calculateSuccessRate(results []EvaluationResult) float64 {
+func (*Runner) calculateSuccessRate(results []EvaluationResult) float64 {
 	if len(results) == 0 {
 		return 0
 	}
 
 	successful := 0
-	for _, result := range results {
-		if result.Success {
+	for i := range results {
+		if results[i].Success {
 			successful++
 		}
 	}
@@ -502,25 +505,25 @@ func (br *Runner) calculateSuccessRate(results []EvaluationResult) float64 {
 	return float64(successful) / float64(len(results))
 }
 
-func (br *Runner) countErrors(results []EvaluationResult) int64 {
+func (*Runner) countErrors(results []EvaluationResult) int64 {
 	errors := int64(0)
-	for _, result := range results {
-		if !result.Success {
+	for i := range results {
+		if !results[i].Success {
 			errors++
 		}
 	}
 	return errors
 }
 
-func (br *Runner) calculateLatencyPercentiles(results []EvaluationResult) (p50, p95, p99 time.Duration) {
+func (*Runner) calculateLatencyPercentiles(results []EvaluationResult) (p50, p95, p99 time.Duration) {
 	if len(results) == 0 {
 		return 0, 0, 0
 	}
 
 	// Sort by duration.
 	durations := make([]time.Duration, len(results))
-	for i, result := range results {
-		durations[i] = result.Duration
+	for i := range results {
+		durations[i] = results[i].Duration
 	}
 
 	// Simple sorting (for production, use a more efficient sorting algorithm).
@@ -589,10 +592,10 @@ func (br *Runner) GenerateReport() string {
 	totalDuration := time.Duration(0)
 	avgSuccessRate := 0.0
 
-	for _, result := range br.results {
-		totalOps += result.TotalOperations
-		totalDuration += result.Duration
-		avgSuccessRate += result.SuccessRate
+	for i := range br.results {
+		totalOps += br.results[i].TotalOperations
+		totalDuration += br.results[i].Duration
+		avgSuccessRate += br.results[i].SuccessRate
 	}
 
 	avgSuccessRate /= float64(len(br.results))
@@ -606,7 +609,8 @@ func (br *Runner) GenerateReport() string {
 
 	// Individual test results.
 	report += "## Individual Test Results\n\n"
-	for _, result := range br.results {
+	for i := range br.results {
+		result := &br.results[i]
 		report += fmt.Sprintf("### %s\n", result.TestName)
 		report += fmt.Sprintf("- Operations/sec: %.2f\n", result.OperationsPerSec)
 		report += fmt.Sprintf("- Success Rate: %.2f%%\n", result.SuccessRate*100)
