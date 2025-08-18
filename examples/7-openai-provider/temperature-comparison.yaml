@@ -14,11 +14,11 @@ dataset:
   format: "jsonl"
 
 evaluators:
-  - name: "Length"
+  - name: "length"
     config:
       min_length: 30
       max_length: 350
-  - name: "Contains"
+  - name: "contains"
     config:
       required: ["creative", "unique"]
       banned: ["boring", "generic"]

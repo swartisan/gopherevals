@@ -12,15 +12,15 @@ dataset:
   format: "jsonl"
 
 evaluators:
-  - name: "Length"
+  - name: "length"
     config:
       min_length: 40
       max_length: 1000
-  - name: "Contains"
+  - name: "contains"
     config:
       required: ["answer", "question"]
       banned: ["sorry", "don't know"]
-  - name: "ExecutionTime"
+  - name: "execution_time"
     config:
       max_duration: "25s"  # Llama2-70B can be slow
 

@@ -12,12 +12,12 @@ dataset:
   format: "jsonl"
 
 evaluators:
-  - name: "JSONValidity"
-  - name: "ExactMatch"
+  - name: "json_validity"
+  - name: "exact_match"
     config:
       ignore_case: true
       trim_space: true
-  - name: "Length"
+  - name: "length"
     config:
       min_length: 10
       max_length: 500

@@ -13,15 +13,15 @@ dataset:
   format: "jsonl"
 
 evaluators:
-  - name: "Length"
+  - name: "length"
     config:
       min_length: 50
       max_length: 800
-  - name: "Contains"
+  - name: "contains"
     config:
       required: ["answer", "explanation"]
       banned: ["sorry", "unable", "cannot"]
-  - name: "ExecutionTime"
+  - name: "execution_time"
     config:
       max_duration: "15s"
 

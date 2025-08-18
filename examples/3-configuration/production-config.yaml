@@ -19,16 +19,16 @@ dataset:
 
 evaluators:
   # Core evaluators for production
-  - name: "Length"
+  - name: "length"
     config:
       min_length: 20
       max_length: 600
   
-  - name: "ExecutionTime"
+  - name: "execution_time"
     config:
       max_duration: "30s"         # Strict SLA enforcement
   
-  - name: "Faithfulness"
+  - name: "faithfulness"
     config:
       judge_model: "gpt-4"
       judge_api_key: "${OPENAI_API_KEY}"

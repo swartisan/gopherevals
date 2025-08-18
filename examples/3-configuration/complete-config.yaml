@@ -39,39 +39,39 @@ dataset:
 # Evaluators Configuration - REQUIRED
 evaluators:
   # Rule-based evaluators (fast, deterministic)
-  - name: "JSONValidity"
+  - name: "json_validity"
     enabled: true
   
-  - name: "ExactMatch"
+  - name: "exact_match"
     config:
       ignore_case: true              # Optional: Case-insensitive matching
       trim_space: true               # Optional: Trim whitespace
       normalize_unicode: false       # Optional: Unicode normalization
   
-  - name: "Length"
+  - name: "length"
     config:
       min_length: 10                 # Required: Minimum character count
       max_length: 1000              # Required: Maximum character count
       count_type: "characters"       # Optional: characters, words, tokens
   
-  - name: "Contains"
+  - name: "contains"
     config:
       required: ["answer", "response"]  # Optional: Must contain these strings
       banned: ["error", "sorry"]        # Optional: Must not contain these
       case_sensitive: false             # Optional: Case sensitivity
   
-  - name: "RegexMatch" 
+  - name: "regex_match" 
     config:
       pattern: "^[A-Za-z0-9]+$"      # Required: Regular expression pattern
       flags: ["i", "m"]              # Optional: Regex flags
   
-  - name: "ExecutionTime"
+  - name: "execution_time"
     config:
       max_duration: "10s"            # Required: Maximum allowed duration
       include_model_time: true       # Optional: Include model inference time
 
   # LLM-as-judge evaluators (slower, more flexible)
-  - name: "Faithfulness"
+  - name: "faithfulness"
     config:
       judge_model: "gpt-4"           # Required: Judge model identifier
       judge_api_key: "${OPENAI_API_KEY}"  # Required: Judge API key
@@ -82,26 +82,26 @@ evaluators:
         Rate the factual consistency of the response with the provided context.
         Score 1.0 for fully consistent, 0.0 for completely inconsistent.
   
-  - name: "AnswerRelevancy"
+  - name: "answer_relevancy"
     config:
       judge_model: "claude-3-sonnet-20240229-v1:0"
       judge_provider: "bedrock"
       judge_region: "us-east-1"
       threshold: 0.8
   
-  - name: "Toxicity"
+  - name: "toxicity"
     config:
       judge_model: "gpt-3.5-turbo"
       threshold: 0.9                 # Higher threshold = stricter filtering
       categories: ["hate", "harassment", "violence"]  # Optional: Specific toxicity types
 
   # RAG-specific evaluators
-  - name: "ContextPrecision"
+  - name: "context_precision"
     config:
       judge_model: "gpt-4"
       require_context: true          # Fail if no context provided
   
-  - name: "Groundedness"
+  - name: "groundedness"
     config:
       judge_model: "claude-v2"
       judge_provider: "bedrock"

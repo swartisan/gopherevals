@@ -11,11 +11,11 @@ dataset:
   format: "jsonl"
 
 evaluators:
-  - name: "Length"
+  - name: "length"
     config:
       min_length: 20
       max_length: 400
-  - name: "Contains"
+  - name: "contains"
     config:
       required: ["answer", "response"]
       banned: ["sorry", "cannot", "unable"]

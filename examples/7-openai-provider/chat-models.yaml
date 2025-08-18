@@ -14,15 +14,15 @@ dataset:
   format: "jsonl"
 
 evaluators:
-  - name: "Length"
+  - name: "length"
     config:
       min_length: 50
       max_length: 800
-  - name: "Contains"
+  - name: "contains"
     config:
       required: ["helpful", "information"]
       banned: ["inappropriate", "offensive"]
-  - name: "JSONValidity"
+  - name: "json_validity"
 
 output:
   console: true

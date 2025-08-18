@@ -194,6 +194,67 @@ func (f *ModelFactory) GetSupportedProviders() []string {
 	return providers
 }
 
+// GetProviderInfo returns detailed information about all providers
+func (f *ModelFactory) GetProviderInfo() []ProviderInfo {
+	var infos []ProviderInfo
+	seen := make(map[string]bool)
+	
+	for provider, factory := range f.providers {
+		// Skip aliases
+		if provider == "vertex" || provider == "text-generation-webui" {
+			continue
+		}
+		
+		// Avoid duplicates
+		if seen[provider] {
+			continue
+		}
+		seen[provider] = true
+		
+		schema := factory.GetConfigSchema()
+		info := ProviderInfo{
+			Name:        provider,
+			Description: schema.Description,
+			Type:        getProviderType(provider),
+			Required:    schema.Required,
+		}
+		
+		// Add example models if available
+		if models, ok := schema.Properties["model"]; ok && len(models.Enum) > 0 {
+			info.Models = models.Enum
+		}
+		
+		infos = append(infos, info)
+	}
+	
+	return infos
+}
+
+// ProviderInfo contains metadata about a provider
+type ProviderInfo struct {
+	Name        string   `json:"name"`
+	Description string   `json:"description"`
+	Type        string   `json:"type"` // "cloud" or "local"
+	Required    []string `json:"required"`
+	Models      []string `json:"models,omitempty"`
+}
+
+// getProviderType determines if a provider is cloud or local
+func getProviderType(provider string) string {
+	localProviders := map[string]bool{
+		"ollama":       true,
+		"vllm":         true,
+		"localai":      true,
+		"lmstudio":     true,
+		"textgenwebui": true,
+	}
+	
+	if localProviders[provider] {
+		return "local"
+	}
+	return "cloud"
+}
+
 // GetProviderSchema returns the JSON schema for a provider's configuration
 // parameters. The schema describes required fields, parameter types, and
 // validation rules.

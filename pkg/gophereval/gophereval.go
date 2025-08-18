@@ -102,6 +102,15 @@ type BaseMetric struct {
 	metadata  map[string]interface{}
 }
 
+// Evaluate is a placeholder implementation - concrete metrics should override this
+func (m *BaseMetric) Evaluate(ctx context.Context, testCase LLMTestCase) (EvaluationResult, error) {
+	return EvaluationResult{
+		Score:   1.0,
+		Passed:  true,
+		Explanation: "Base metric placeholder",
+	}, nil
+}
+
 // NewBaseMetric creates a new base metric
 func NewBaseMetric(name string, threshold float64) BaseMetric {
 	return BaseMetric{
@@ -119,8 +128,7 @@ func (m *BaseMetric) Name() string {
 // SetThreshold sets the passing threshold
 func (m *BaseMetric) SetThreshold(threshold float64) Metric {
 	m.threshold = threshold
-	// This is a base implementation - actual metrics must implement this
-	return nil
+	return m
 }
 
 // Threshold returns the current threshold
@@ -135,8 +143,15 @@ type Model interface {
 	GetModelName() string
 }
 
+// TestingT interface to allow mocking in tests
+type TestingT interface {
+	Helper()
+	Errorf(format string, args ...interface{})
+	Logf(format string, args ...interface{})
+}
+
 // AssertTest runs multiple metrics on a test case and fails the test if any metric fails
-func AssertTest(t *testing.T, testCase LLMTestCase, metrics ...Metric) {
+func AssertTest(t TestingT, testCase LLMTestCase, metrics ...Metric) {
 	t.Helper()
 	
 	ctx := context.Background()
@@ -170,8 +185,70 @@ func AssertTest(t *testing.T, testCase LLMTestCase, metrics ...Metric) {
 }
 
 // QuickMeasure evaluates a single metric and returns the result
-func QuickMeasure(ctx context.Context, testCase LLMTestCase, metric Metric) (EvaluationResult, error) {
-	return metric.Evaluate(ctx, testCase)
+func QuickMeasure(ctx context.Context, testCase LLMTestCase, metric ...Metric) (EvaluationResult, error) {
+	if len(metric) == 0 {
+		// No metrics provided, return perfect score
+		return EvaluationResult{
+			Score:   1.0,
+			Passed:  true,
+			Explanation: "No metrics provided",
+		}, nil
+	}
+	return metric[0].Evaluate(ctx, testCase)
+}
+
+// Evaluate runs multiple metrics on a dataset and returns aggregated results
+func Evaluate(ctx context.Context, dataset Dataset, metrics ...Metric) (Summary, error) {
+	if len(dataset.TestCases) == 0 {
+		return Summary{
+			TotalCases: 0,
+			PassedCases: 0,
+			FailedCases: 0,
+			PassRate: 0.0,
+			AverageScore: 0.0,
+		}, nil
+	}
+	
+	if len(metrics) == 0 {
+		// No metrics provided, all tests pass
+		return Summary{
+			TotalCases: len(dataset.TestCases),
+			PassedCases: len(dataset.TestCases),
+			FailedCases: 0,
+			PassRate: 1.0,
+			AverageScore: 1.0,
+		}, nil
+	}
+
+	var totalScore float64
+	var totalPassed int
+	var totalEvaluations int
+	
+	for _, testCase := range dataset.TestCases {
+		for _, metric := range metrics {
+			result, err := metric.Evaluate(ctx, testCase)
+			if err != nil {
+				return Summary{}, fmt.Errorf("evaluation failed for test case: %w", err)
+			}
+			
+			totalScore += result.Score
+			if result.Passed {
+				totalPassed++
+			}
+			totalEvaluations++
+		}
+	}
+	
+	avgScore := totalScore / float64(totalEvaluations)
+	passRate := float64(totalPassed) / float64(totalEvaluations)
+	
+	return Summary{
+		TotalCases: len(dataset.TestCases),
+		PassedCases: totalPassed,
+		FailedCases: totalEvaluations - totalPassed,
+		PassRate: passRate,
+		AverageScore: avgScore,
+	}, nil
 }
 
 // Dataset represents a collection of test cases

@@ -804,3 +804,99 @@ func GetAdvancedSamplingParameters() []string {
 		"mirostat_eta",
 	}
 }
+
+// buildGenerateRequest builds a generate request
+func (c *Client) buildGenerateRequest(prompt string) GenerateRequest {
+	return GenerateRequest{
+		Prompt:                   prompt,
+		MaxTokens:                c.config.MaxTokens,
+		Temperature:              c.config.Temperature,
+		TopP:                     c.config.TopP,
+		TopK:                     c.config.TopK,
+		TypicalP:                 c.config.TypicalP,
+		RepetitionPenalty:        c.config.RepetitionPenalty,
+		EncoderRepetitionPenalty: c.config.EncoderRepetitionPenalty,
+		Tfs:                      c.config.TfsZ,
+		TopA:                     c.config.TopA,
+		Epsilon:                  c.config.Epsilon,
+		Eta:                      c.config.Eta,
+		StoppingStrings:          c.config.StopSequences,
+		BanEosToken:              c.config.BanEosToken,
+	}
+}
+
+// Message represents a chat message
+type Message struct {
+	Role    string `json:"role"`
+	Content string `json:"content"`
+}
+
+// buildChatRequest builds a chat request
+func (c *Client) buildChatRequest(messages []Message) ChatRequest {
+	// Convert last message to user input
+	var userInput string
+	if len(messages) > 0 {
+		userInput = messages[len(messages)-1].Content
+	}
+	
+	return ChatRequest{
+		UserInput:           userInput,
+		MaxNewTokens:        c.config.MaxTokens,
+		Mode:                c.config.Mode,
+		YourName:            c.config.UserName,
+		RegenerateMessage:   false,
+		ContinueMessage:     false,
+	}
+}
+
+// messagesToPrompt converts messages to a prompt format
+func (c *Client) messagesToPrompt(messages []Message) string {
+	var prompt string
+	for _, msg := range messages {
+		switch msg.Role {
+		case "system":
+			prompt += fmt.Sprintf("System: %s\n", msg.Content)
+		case "user":
+			prompt += fmt.Sprintf("User: %s\n", msg.Content)
+		case "assistant":
+			prompt += fmt.Sprintf("Assistant: %s\n", msg.Content)
+		default:
+			prompt += fmt.Sprintf("%s: %s\n", msg.Role, msg.Content)
+		}
+	}
+	return prompt + "Assistant:"
+}
+
+// parseGenerateResponse parses a generate response
+func (c *Client) parseGenerateResponse(data []byte) (string, error) {
+	var response GenerateResponse
+	if err := json.Unmarshal(data, &response); err != nil {
+		return "", fmt.Errorf("textgenwebui: failed to parse generate response: %w", err)
+	}
+	if len(response.Results) == 0 {
+		return "", fmt.Errorf("textgenwebui: no results returned")
+	}
+	if response.Results[0].Text == "" {
+		return "", fmt.Errorf("textgenwebui: empty response text")
+	}
+	return response.Results[0].Text, nil
+}
+
+// parseChatResponse parses a chat response
+func (c *Client) parseChatResponse(data []byte) (string, error) {
+	var response ChatResponse
+	if err := json.Unmarshal(data, &response); err != nil {
+		return "", fmt.Errorf("textgenwebui: failed to parse chat response: %w", err)
+	}
+	if len(response.Results) == 0 {
+		return "", fmt.Errorf("textgenwebui: no results returned")
+	}
+	if len(response.Results[0].History.Visible) == 0 {
+		return "", fmt.Errorf("textgenwebui: no conversation history")
+	}
+	lastExchange := response.Results[0].History.Visible[len(response.Results[0].History.Visible)-1]
+	if len(lastExchange) < 2 {
+		return "", fmt.Errorf("textgenwebui: incomplete conversation turn")
+	}
+	return lastExchange[1], nil
+}

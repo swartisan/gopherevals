@@ -69,29 +69,29 @@ evaluators:
   # RULE-BASED EVALUATORS (Fast, Deterministic)
   # -----------------------------------------------------------------------------
   
-  - name: "JSONValidity"                  # Validates JSON format
+  - name: "json_validity"                 # Validates JSON format
   
-  - name: "Length"                        # Character/word/token limits
+  - name: "length"                        # Character/word/token limits
     config:
       min_length: 20
       max_length: 1000
       count_type: "characters"            # characters, words, tokens
   
-  - name: "ExactMatch"                    # Exact string matching
+  - name: "exact_match"                   # Exact string matching
     config:
       ignore_case: true
       trim_space: true
   
-  - name: "Contains"                      # Required/banned substrings
+  - name: "contains"                      # Required/banned substrings
     config:
       required: ["answer", "response"]    # Must contain these
       banned: ["sorry", "cannot"]        # Must not contain these
   
-  - name: "RegexMatch"                   # Regular expression matching
+  - name: "regex_match"                  # Regular expression matching
     config:
       pattern: "^[A-Za-z0-9\\s]+$"      # Alphanumeric + spaces only
   
-  - name: "ExecutionTime"                # Performance monitoring
+  - name: "execution_time"               # Performance monitoring
     config:
       max_duration: "15s"
   
@@ -99,27 +99,27 @@ evaluators:
   # LLM-AS-JUDGE EVALUATORS (Flexible, Context-Aware)
   # -----------------------------------------------------------------------------
   
-  - name: "Faithfulness"                 # Factual consistency
+  - name: "faithfulness"                 # Factual consistency
     config:
       judge_model: "gpt-4"
       judge_api_key: "${OPENAI_API_KEY}"
       threshold: 0.8
       temperature: 0.1
   
-  - name: "AnswerRelevancy"              # Response relevance
+  - name: "answer_relevancy"             # Response relevance
     config:
       judge_model: "gpt-3.5-turbo"
       judge_api_key: "${OPENAI_API_KEY}"
       threshold: 0.7
   
-  - name: "Toxicity"                     # Content safety
+  - name: "toxicity"                     # Content safety
     config:
       judge_model: "gpt-4"
       judge_api_key: "${OPENAI_API_KEY}"
       threshold: 0.9                     # Higher = stricter
   
   # Bedrock judge example
-  # - name: "Coherence"
+  # - name: "coherence"
   #   config:
   #     judge_model: "amazon.titan-text-express-v1"
   #     judge_provider: "bedrock"
@@ -131,18 +131,18 @@ evaluators:
   # Enable these when evaluating RAG systems
   # -----------------------------------------------------------------------------
   
-  # - name: "ContextPrecision"            # Retrieved context quality
+  # - name: "context_precision"          # Retrieved context quality
   #   config:
   #     judge_model: "gpt-4"
   #     judge_api_key: "${OPENAI_API_KEY}"
   
-  # - name: "Groundedness"               # Factual grounding in context
+  # - name: "groundedness"               # Factual grounding in context
   #   config:
   #     judge_model: "amazon.titan-text-express-v1"
   #     judge_provider: "bedrock"
   #     judge_region: "us-east-1"
   
-  # - name: "SemanticSimilarity"         # Embedding-based similarity
+  # - name: "semantic_similarity"       # Embedding-based similarity
   #   config:
   #     embedding_model: "text-embedding-ada-002"
   #     threshold: 0.8

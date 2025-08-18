@@ -137,7 +137,7 @@ make info
 
 ## Project Status: PRODUCTION-READY ✅
 
-The GopherEvals framework is feature-complete and production-ready with comprehensive testing and documentation.
+The GopherEvals framework is feature-complete and production-ready with comprehensive testing and documentation. All CLI commands including `results` and `dashboard` features are fully implemented.
 
 ### Architecture Overview
 
@@ -200,10 +200,13 @@ The GopherEvals framework is feature-complete and production-ready with comprehe
 - Custom metrics and performance monitoring
 
 **CLI Tool (`cmd/gopherevals/`):**
-- YAML configuration support with validation
-- Rich output formatting and progress indicators
-- Version information and comprehensive help system
+- **Cobra-based CLI** with robust argument parsing and validation
+- Rich output formatting and progress indicators  
+- Comprehensive help system with examples and auto-completion
 - Template generation for common evaluation patterns
+- Flexible command structure with aliases and subcommands
+- **Results Management**: `results show`, `results list`, `results compare` commands
+- **Web Dashboard**: `serve`/`dashboard` command with interactive UI
 
 ### Advanced Features Implemented
 ✅ **RAG Evaluation**: Context precision/recall, groundedness, retrieval relevancy  

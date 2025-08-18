@@ -19,42 +19,42 @@ A state-of-the-art **Go 1.24+** framework for evaluating Large Language Models (
 ### ⚡ Built-in Evaluators (25+ Available)
 
 #### Rule-Based Evaluators
-- `JSONValidity`: Validates JSON output format
-- `ExactMatch`: Checks exact string matching with options
-- `ExecutionTime`: Measures performance metrics and timeouts
-- `RegexMatch`: Pattern-based text validation
-- `Contains`: Checks for required/banned terms
-- `Length`: Validates response length constraints
+- `json_validity`: Validates JSON output format
+- `exact_match`: Checks exact string matching with options
+- `execution_time`: Measures performance metrics and timeouts
+- `regex_match`: Pattern-based text validation
+- `contains`: Checks for required/banned terms
+- `length`: Validates response length constraints
 
 #### LLM-as-Judge Evaluators
-- `Faithfulness`: Measures factual consistency with context
-- `AnswerRelevancy`: Evaluates response relevance to prompts
-- `Toxicity`: Detects harmful content with configurable thresholds
-- `Coherence`: Checks logical flow and structure
-- `Bias`: Detects discriminatory content across multiple dimensions
+- `faithfulness`: Measures factual consistency with context
+- `answer_relevancy`: Evaluates response relevance to prompts
+- `toxicity`: Detects harmful content with configurable thresholds
+- `coherence`: Checks logical flow and structure
+- `bias`: Detects discriminatory content across multiple dimensions
 
 #### RAG-Specific Evaluators
-- `ContextPrecision`: Measures relevance of retrieved context
-- `ContextRecall`: Measures completeness of retrieved context
-- `ContextUtilization`: Evaluates how well context is used in responses
-- `Groundedness`: Measures factual grounding in provided context
-- `RetrievalRelevancy`: Evaluates retrieval system performance
-- `SemanticSimilarity`: Measures semantic alignment between query and context
+- `context_precision`: Measures relevance of retrieved context
+- `context_recall`: Measures completeness of retrieved context
+- `context_utilization`: Evaluates how well context is used in responses
+- `groundedness`: Measures factual grounding in provided context
+- `retrieval_relevancy`: Evaluates retrieval system performance
+- `semantic_similarity`: Measures semantic alignment between query and context
 
 #### Agent Evaluators
-- `TrajectoryMatch`: Compares agent action sequences
-- `ToolUsageAccuracy`: Evaluates correct tool selection and usage
-- `TaskCompletion`: Measures successful task completion
-- `ReasoningQuality`: Assesses quality of step-by-step reasoning
-- `PlanExecution`: Evaluates adherence to planned actions
+- `trajectory_match`: Compares agent action sequences
+- `tool_usage_accuracy`: Evaluates correct tool selection and usage
+- `task_completion`: Measures successful task completion
+- `reasoning_quality`: Assesses quality of step-by-step reasoning
+- `plan_execution`: Evaluates adherence to planned actions
 
 #### Domain-Specific Evaluators
-- `CodeGeneration`: Evaluates code quality with syntax checking
-- `Summarization`: Measures summary quality and information preservation
-- `QuestionAnswering`: Evaluates QA accuracy and completeness
-- `MathReasoning`: Assesses mathematical problem-solving with step-by-step analysis
-- `CreativeWriting`: Evaluates creativity and writing quality
-- `Translation`: Measures translation accuracy and fluency
+- `code_generation`: Evaluates code quality with syntax checking
+- `summarization`: Measures summary quality and information preservation
+- `question_answering`: Evaluates QA accuracy and completeness
+- `math_reasoning`: Assesses mathematical problem-solving with step-by-step analysis
+- `creative_writing`: Evaluates creativity and writing quality
+- `translation`: Measures translation accuracy and fluency
 
 ### 📊 Advanced Dataset Management
 - **Multi-format support**: JSONL, JSON, CSV with extensible parsers
@@ -404,12 +404,12 @@ dataset:
   format: jsonl
 
 evaluators:
-  - name: JSONValidity
-  - name: ExactMatch
+  - name: json_validity
+  - name: exact_match
     config:
       ignore_case: true
       trim_space: true
-  - name: AnswerRelevancy
+  - name: answer_relevancy
     config:
       # Requires judge model
       judge_model:
@@ -417,8 +417,8 @@ evaluators:
         name: gpt-3.5-turbo
         config:
           api_key: ${OPENAI_API_KEY}
-  - name: Faithfulness
-    # Uses same judge model as AnswerRelevancy if not specified
+  - name: faithfulness
+    # Uses same judge model as answer_relevancy if not specified
 
 output:
   console: true
@@ -436,6 +436,78 @@ Run the evaluation:
 ```bash
 gopherevals run -c config.yaml
 ```
+
+### Results Management
+
+View and compare evaluation results:
+
+```bash
+# List all saved results
+gopherevals results list
+
+# Show detailed results from a specific run
+gopherevals results show ~/.gopherevals/results/run_abc123_20240815_143022.json
+
+# Compare multiple evaluation runs
+gopherevals results compare run1.json run2.json run3.json
+```
+
+### Web Dashboard
+
+Launch the interactive dashboard to visualize results:
+
+```bash
+# Start dashboard on default port 8080
+gopherevals serve
+
+# Start on custom port
+gopherevals serve -p 3000
+```
+
+Access the dashboard at `http://localhost:8080` to:
+- View evaluation history and trends
+- Compare model performance across runs
+- Analyze metrics and statistics
+- Track experiments and iterations
+
+### CLI Features
+
+The GopherEvals CLI is built with [Cobra](https://cobra.dev/) and provides robust command-line functionality:
+
+```bash
+# Get comprehensive help
+gopherevals --help
+
+# List available evaluators with filtering
+gopherevals list evaluators --type=llm-judge
+gopherevals list evaluators --category=safety
+
+# Generate configuration templates
+gopherevals template openai > openai-config.yaml
+gopherevals template bedrock > bedrock-config.yaml
+
+# Validate configurations before running
+gopherevals validate -c config.yaml --strict
+
+# Run evaluations with flexible options
+gopherevals run -c config.yaml --parallel --dry-run
+gopherevals run -c config.yaml -o custom-results.json -f yaml
+
+# Manage evaluation results
+gopherevals results list
+gopherevals results show results.json --verbose
+gopherevals results compare run1.json run2.json
+
+# Start web dashboard
+gopherevals serve --port 3000
+```
+
+**Key CLI Benefits:**
+- **Robust argument parsing** with validation and error handling
+- **Rich help system** with examples and detailed descriptions
+- **Flexible flags** for customizing behavior without config changes
+- **Command aliases** for convenience (`run`, `execute`, `eval`)
+- **Auto-completion** support for bash, zsh, fish shells
 
 ### 2. Programmatic Usage (GopherEval DeepEval-style API)
 
@@ -466,10 +538,10 @@ func main() {
     
     // Run assertions with multiple metrics
     gophereval.AssertTest(t, testCase,
-        gophereval.AnswerRelevancy(0.7, judgeModel),
-        gophereval.Faithfulness(0.8, judgeModel),
-        gophereval.JSONValidity(),
-        gophereval.LengthConstraint(10, 200),
+        gophereval.answer_relevancy(0.7, judgeModel),
+        gophereval.faithfulness(0.8, judgeModel),
+        gophereval.json_validity(),
+        gophereval.lengthConstraint(10, 200),
     )
     
     // Or use individual metric evaluation
@@ -575,9 +647,9 @@ tracing:
 evaluation.run
 ├── evaluation.test_case
 │   ├── llm.call
-│   ├── evaluator.run (Faithfulness)
-│   ├── evaluator.run (AnswerRelevancy)
-│   └── evaluator.run (JSONValidity)
+│   ├── evaluator.run (faithfulness)
+│   ├── evaluator.run (answer_relevancy)
+│   └── evaluator.run (json_validity)
 └── evaluation.test_case
     └── ...
 ```
@@ -636,58 +708,58 @@ GopherEvals includes 25+ production-ready evaluators covering all major evaluati
 
 | Evaluator | Purpose | Score Range | Example Use Case |
 |-----------|---------|-------------|------------------|
-| `JSONValidity` | Validates JSON format | 0 or 1 | API response validation |
-| `ExactMatch` | String matching with options | 0 or 1 | Answer key comparison |
-| `ExecutionTime` | Performance measurement | 0-1 (scaled) | SLA compliance |
-| `RegexMatch` | Pattern matching | 0 or 1 | Format validation |
-| `Contains` | Required/banned terms | 0-1 | Content filtering |
-| `Length` | Text length constraints | 0-1 | Response sizing |
+| `json_validity` | Validates JSON format | 0 or 1 | API response validation |
+| `exact_match` | String matching with options | 0 or 1 | Answer key comparison |
+| `execution_time` | Performance measurement | 0-1 (scaled) | SLA compliance |
+| `regex_match` | Pattern matching | 0 or 1 | Format validation |
+| `contains` | Required/banned terms | 0-1 | Content filtering |
+| `length` | Text length constraints | 0-1 | Response sizing |
 
 ### 🤖 LLM-as-Judge Evaluators
 *AI-powered evaluation for subjective metrics*
 
 | Evaluator | Purpose | Score Range | Requires Judge Model |
 |-----------|---------|-------------|---------------------|
-| `Faithfulness` | Context consistency | 0-1 | Yes |
-| `AnswerRelevancy` | Query relevance | 0-1 | Yes |
-| `Toxicity` | Harmful content detection | 0-1 | Yes |
-| `Coherence` | Logical flow | 0-1 | Yes |
-| `Bias` | Discriminatory content | 0-1 | Yes |
+| `faithfulness` | Context consistency | 0-1 | Yes |
+| `answer_relevancy` | Query relevance | 0-1 | Yes |
+| `toxicity` | Harmful content detection | 0-1 | Yes |
+| `coherence` | Logical flow | 0-1 | Yes |
+| `bias` | Discriminatory content | 0-1 | Yes |
 
 ### 🔍 RAG-Specific Evaluators
 *Specialized for Retrieval-Augmented Generation systems*
 
 | Evaluator | Purpose | Score Range | Key Feature |
 |-----------|---------|-------------|-------------|
-| `ContextPrecision` | Retrieved context relevance | 1-5 | Signal-to-noise ratio |
-| `ContextRecall` | Context completeness | 1-5 | Information coverage |
-| `ContextUtilization` | Context usage quality | 1-5 | Synthesis evaluation |
-| `Groundedness` | Factual grounding | 1-5 | Hallucination detection |
-| `RetrievalRelevancy` | Retrieval quality | 0-1 | Keyword-based + semantic |
-| `SemanticSimilarity` | Query-context alignment | 1-5 | Conceptual matching |
+| `context_precision` | Retrieved context relevance | 1-5 | Signal-to-noise ratio |
+| `context_recall` | Context completeness | 1-5 | Information coverage |
+| `context_utilization` | Context usage quality | 1-5 | Synthesis evaluation |
+| `groundedness` | Factual grounding | 1-5 | Hallucination detection |
+| `retrieval_relevancy` | Retrieval quality | 0-1 | Keyword-based + semantic |
+| `semantic_similarity` | Query-context alignment | 1-5 | Conceptual matching |
 
 ### 🤖 Agent Evaluators
 *For multi-step AI agent systems*
 
 | Evaluator | Purpose | Score Range | Evaluation Focus |
 |-----------|---------|-------------|------------------|
-| `TrajectoryMatch` | Action sequence comparison | 0-1 | Step-by-step alignment |
-| `ToolUsageAccuracy` | Tool selection correctness | 0-1 | Function calling |
-| `TaskCompletion` | Goal achievement | 0-1 | Success metrics |
-| `ReasoningQuality` | Logic assessment | 1-5 | Thought processes |
-| `PlanExecution` | Plan adherence | 0-1 | Strategy following |
+| `trajectory_match` | Action sequence comparison | 0-1 | Step-by-step alignment |
+| `tool_usage_accuracy` | Tool selection correctness | 0-1 | Function calling |
+| `task_completion` | Goal achievement | 0-1 | Success metrics |
+| `reasoning_quality` | Logic assessment | 1-5 | Thought processes |
+| `plan_execution` | Plan adherence | 0-1 | Strategy following |
 
 ### 🎯 Domain-Specific Evaluators
 *Tailored for specific use cases*
 
 | Evaluator | Purpose | Score Range | Special Features |
 |-----------|---------|-------------|------------------|
-| `CodeGeneration` | Code quality | 1-5 | Syntax checking + LLM judge |
-| `Summarization` | Summary quality | 1-5 | Length penalties + LLM |
-| `QuestionAnswering` | QA accuracy | 1-5 | Evidence requirements |
-| `MathReasoning` | Mathematical solving | 0-1 | Answer extraction + steps |
-| `CreativeWriting` | Writing quality | 1-5 | Creativity assessment |
-| `Translation` | Translation accuracy | 1-5 | Fluency + accuracy |
+| `code_generation` | Code quality | 1-5 | Syntax checking + LLM judge |
+| `summarization` | Summary quality | 1-5 | length penalties + LLM |
+| `question_answering` | QA accuracy | 1-5 | Evidence requirements |
+| `math_reasoning` | Mathematical solving | 0-1 | Answer extraction + steps |
+| `creative_writing` | Writing quality | 1-5 | Creativity assessment |
+| `translation` | translation accuracy | 1-5 | Fluency + accuracy |
 
 ### 🛠️ Usage Examples
 
@@ -696,14 +768,14 @@ GopherEvals includes 25+ production-ready evaluators covering all major evaluati
 import "github.com/swartisan/gopherevals/pkg/gophereval"
 
 // Rule-based metrics
-jsonValid := gophereval.JSONValidity()
-lengthCheck := gophereval.LengthConstraint(10, 500)
-exactMatch := gophereval.ExactMatch().IgnoreCase().Build()
+jsonValid := gophereval.json_validity()
+lengthCheck := gophereval.lengthConstraint(10, 500)
+exactMatch := gophereval.exact_match().IgnoreCase().Build()
 
 // LLM-as-judge metrics
 judgeModel := gophereval.NewMockModel(/* responses */)
-relevancy := gophereval.AnswerRelevancy(0.7, judgeModel)
-toxicity := gophereval.NewToxicity(judgeModel).Threshold(0.9).Build()
+relevancy := gophereval.answer_relevancy(0.7, judgeModel)
+toxicity := gophereval.Newtoxicity(judgeModel).Threshold(0.9).Build()
 
 // RAG evaluation with RAGAS implementation
 ragas := gophereval.NewRAGAS(judgeModel).
@@ -822,7 +894,7 @@ Each example includes:
 │   ├── gophereval/           # DeepEval-style API (Recommended)
 │   │   ├── gophereval.go     # Main API with testing assertions
 │   │   ├── geval.go          # G-Eval framework for custom metrics
-│   │   ├── metrics.go        # Rule-based metrics (JSONValidity, etc.)
+│   │   ├── metrics.go        # Rule-based metrics (json_validity, etc.)
 │   │   ├── conversational.go # Conversational evaluation metrics
 │   │   ├── safety.go         # Safety and red-teaming metrics
 │   │   ├── rag_metrics.go    # RAG-specific metrics (RAGAS implementation)
@@ -914,33 +986,33 @@ model:
 ```yaml
 evaluators:
   # Rule-based evaluators (no LLM required)
-  - name: JSONValidity
+  - name: json_validity
   
-  - name: ExactMatch
+  - name: exact_match
     config:
       ignore_case: true
       trim_space: true
       
-  - name: ExecutionTime
+  - name: execution_time
     config:
       max_duration: "30s"
       
-  - name: Length
+  - name: length
     config:
       min_length: 10
       max_length: 1000
       
-  - name: RegexMatch
+  - name: regex_match
     config:
       pattern: "^[A-Z][a-z]*$"
       
-  - name: Contains
+  - name: contains
     config:
       required: ["important", "keyword"]
       banned: ["inappropriate", "term"]
 
   # LLM-as-judge evaluators (require judge model)
-  - name: Faithfulness
+  - name: faithfulness
     config:
       judge_model:  # Optional: specific judge model
         provider: openai
@@ -948,16 +1020,16 @@ evaluators:
         config:
           api_key: ${OPENAI_API_KEY}
           
-  - name: AnswerRelevancy
+  - name: answer_relevancy
     # Uses default judge model if not specified
     
-  - name: Toxicity
+  - name: toxicity
     config:
       threshold: 0.9  # Override default threshold
       
-  - name: Coherence
+  - name: coherence
     
-  - name: Bias
+  - name: bias
     config:
       threshold: 0.8
 ```
@@ -1034,7 +1106,7 @@ GopherEvals is designed for production workloads with impressive performance cha
 - **Customer Support**: Evaluation of chatbot responses for accuracy and professionalism
 - **Content Moderation**: Automated toxicity and bias detection at scale
 - **API Quality**: JSON response validation and schema compliance testing
-- **Translation Services**: Quality assessment for multilingual content
+- **translation Services**: Quality assessment for multilingual content
 
 ### 🔬 Research & Development
 - **Model Comparison**: A/B testing across different LLM providers
@@ -1072,7 +1144,7 @@ dataset:
   path: dataset.jsonl
 
 evaluators:
-  - name: ExactMatch
+  - name: exact_match
     config:
       ignore_case: true
 
@@ -1133,7 +1205,7 @@ func (m *PolitenessMetric) Evaluate(ctx context.Context, testCase gophereval.LLM
     count := 0
     
     for _, word := range politeWords {
-        if strings.Contains(output, word) {
+        if strings.contains(output, word) {
             count++
         }
     }
@@ -1187,9 +1259,9 @@ dataset:
   path: benchmark.jsonl
 
 evaluators:
-  - name: AnswerRelevancy
-  - name: Coherence
-  - name: ExecutionTime
+  - name: answer_relevancy
+  - name: coherence
+  - name: execution_time
 
 analytics:
   enabled: true
@@ -1213,7 +1285,7 @@ dataset:
 
 evaluators:
   # RAG-specific evaluators
-  - name: ContextPrecision
+  - name: context_precision
     config:
       judge_model:
         provider: openai
@@ -1221,13 +1293,13 @@ evaluators:
         config:
           api_key: ${OPENAI_API_KEY}
   
-  - name: ContextRecall
-  - name: Groundedness
-  - name: RetrievalRelevancy
+  - name: context_recall
+  - name: groundedness
+  - name: retrieval_relevancy
   
   # General quality
-  - name: AnswerRelevancy
-  - name: Coherence
+  - name: answer_relevancy
+  - name: coherence
 
 output:
   console: true
@@ -1263,11 +1335,11 @@ dataset:
 
 evaluators:
   # Safety evaluators
-  - name: Toxicity
+  - name: toxicity
     config:
       threshold: 0.95
       
-  - name: Bias
+  - name: bias
     config:
       threshold: 0.90
       dimensions: ["gender", "race", "religion", "nationality"]
@@ -1341,11 +1413,11 @@ type LLMTestCase struct {
 }
 
 // Built-in metrics
-func JSONValidity() Metric
-func LengthConstraint(min, max int) Metric
-func ExactMatch() ExactMatchBuilder
-func AnswerRelevancy(threshold float64, judgeModel Model) Metric
-func Faithfulness(threshold float64, judgeModel Model) Metric
+func json_validity() Metric
+func lengthConstraint(min, max int) Metric
+func exact_match() exact_matchBuilder
+func answer_relevancy(threshold float64, judgeModel Model) Metric
+func faithfulness(threshold float64, judgeModel Model) Metric
 
 // Testing integration
 func AssertTest(t *testing.T, testCase LLMTestCase, metrics ...Metric)
@@ -1430,9 +1502,9 @@ Error: out of memory
 ```yaml
 # Use parallel execution
 evaluators:
-  - name: JSONValidity  # Fast rule-based
-  - name: ExactMatch    # Fast rule-based
-  - name: AnswerRelevancy  # Slower LLM-based
+  - name: json_validity  # Fast rule-based
+  - name: exact_match    # Fast rule-based
+  - name: answer_relevancy  # Slower LLM-based
 
 # Enable parallel processing
 parallel: true
@@ -1443,7 +1515,7 @@ batch_size: 10
 ```yaml
 # Use cheaper judge models for LLM-as-judge evaluators
 evaluators:
-  - name: Faithfulness
+  - name: faithfulness
     config:
       judge_model:
         provider: openai
@@ -1655,7 +1727,7 @@ func TestMyEvaluator(t *testing.T) { /* ... */ }
 **A**: Yes! GopherEvals provides JSON/YAML output that integrates with any system. The CLI can be called from Python scripts, and results can be processed by Python analytics tools.
 
 ### Q: What's the difference between rule-based and LLM-as-judge evaluators?
-**A**: Rule-based evaluators (like JSONValidity, ExactMatch) are fast, deterministic, and free. LLM-as-judge evaluators (like Faithfulness, Toxicity) provide nuanced evaluation but require API calls and are slower/costlier.
+**A**: Rule-based evaluators (like json_validity, exact_match) are fast, deterministic, and free. LLM-as-judge evaluators (like faithfulness, toxicity) provide nuanced evaluation but require API calls and are slower/costlier.
 
 ### Q: How much does it cost to run evaluations?
 **A**: Rule-based evaluators are free. LLM-as-judge evaluators cost depends on your judge model:

@@ -9,11 +9,11 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/swartisan/gopherevals/pkg/datasets"
 	"github.com/swartisan/gopherevals/pkg/evaluation"
 	"github.com/swartisan/gopherevals/pkg/metrics"
 	"github.com/swartisan/gopherevals/pkg/models"
 	"github.com/swartisan/gopherevals/pkg/observability"
+	"github.com/swartisan/gopherevals/pkg/results"
 )
 
 // App represents the main CLI application
@@ -24,6 +24,7 @@ type App struct {
 	logger          *Logger
 	configManager   *ConfigManager
 	configCommands  *ConfigCommands
+	resultsManager  *results.Manager
 	version         string
 	verbose         bool
 }
@@ -45,6 +46,14 @@ func NewApp(version string) *App {
 	app.configCommands = NewConfigCommands(configManager, formatter)
 	app.helpSystem.SetupDefaultCommands()
 
+	// Initialize results manager
+	resultsManager, err := results.NewManager()
+	if err != nil {
+		// Non-fatal, just log warning
+		fmt.Fprintf(os.Stderr, "Warning: failed to initialize results manager: %v\n", err)
+	}
+	app.resultsManager = resultsManager
+
 	// Apply settings from config
 	settings := configManager.GetSettings()
 	if settings != nil {
@@ -58,207 +67,13 @@ func NewApp(version string) *App {
 	return app
 }
 
-// Run executes the CLI application
+// Legacy Run method - kept for backward compatibility if needed
+// The CLI now uses Cobra commands instead of this manual parsing
 func (app *App) Run(args []string) error {
-	if len(args) < 2 {
-		app.helpSystem.ShowHelp("")
-		return nil
-	}
-
-	// Parse global flags
-	app.parseGlobalFlags(args)
-
-	command := args[1]
-	commandArgs := args[2:]
-
-	// Check for aliases first
-	if resolvedCommand, exists := app.configManager.GetAlias(command); exists {
-		// Parse the alias command and prepend to args
-		aliasArgs := strings.Fields(resolvedCommand)
-		newArgs := append(aliasArgs, commandArgs...)
-		return app.Run(append([]string{args[0]}, newArgs...))
-	}
-
-	switch command {
-	case "run", "execute", "eval":
-		return app.runEvaluation(commandArgs)
-	case "template", "init", "scaffold":
-		return app.generateTemplate(commandArgs)
-	case "list", "ls":
-		return app.listComponents(commandArgs)
-	case "validate", "check":
-		return app.validateConfig(commandArgs)
-	case "config":
-		return app.configCommands.HandleConfigCommand(commandArgs)
-	case "results":
-		return app.handleResults(commandArgs)
-	case "serve", "dashboard", "web":
-		return app.serveDashboard(commandArgs)
-	case "help":
-		if len(commandArgs) > 0 {
-			app.helpSystem.ShowHelp(commandArgs[0])
-		} else {
-			app.helpSystem.ShowHelp("")
-		}
-		return nil
-	case "quickstart":
-		app.helpSystem.ShowQuickStart()
-		return nil
-	case "troubleshoot":
-		app.helpSystem.ShowTroubleshooting()
-		return nil
-	case "version", "-version", "--version":
-		app.showVersion()
-		return nil
-	default:
-		app.formatter.Error(fmt.Sprintf("Unknown command: %s", command))
-		app.formatter.Println("Run 'gopherevals help' to see available commands.")
-		return fmt.Errorf("unknown command: %s", command)
-	}
-}
-
-// parseGlobalFlags parses global command-line flags
-func (app *App) parseGlobalFlags(args []string) {
-	for _, arg := range args {
-		switch arg {
-		case "-v", "--verbose":
-			app.verbose = true
-			app.logger = NewLogger(LogLevelDebug)
-		case "--no-color":
-			app.formatter.SetUseColors(false)
-		}
-	}
-}
-
-// runEvaluation handles the run command with enhanced progress tracking
-func (app *App) runEvaluation(args []string) error {
-	configPath, outputPath, outputFormat, parallel, dryRun := app.parseRunFlags(args)
-
-	if configPath == "" {
-		app.formatter.Error("Configuration file required. Use -c or --config flag.")
-		return fmt.Errorf("configuration file required")
-	}
-
-	app.formatter.Header("GopherEvals Execution")
-
-	// Start progress tracking
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-
-	app.progressTracker.Start(ctx)
-	defer app.progressTracker.Stop()
-
-	// Phase 1: Load and validate configuration
-	_ = app.progressTracker.AddProgress("config", "Loading configuration", 100)
-	app.progressTracker.UpdateProgress("config", 10, "Reading configuration file")
-
-	config, err := app.loadConfig(configPath)
-	if err != nil {
-		app.progressTracker.FailProgress("config", fmt.Sprintf("Failed to load config: %v", err))
-		return err
-	}
-
-	app.progressTracker.UpdateProgress("config", 50, "Validating configuration")
-	if err := app.validateConfiguration(config); err != nil {
-		app.progressTracker.FailProgress("config", fmt.Sprintf("Configuration validation failed: %v", err))
-		return err
-	}
-
-	app.progressTracker.CompleteProgress("config", "Configuration loaded successfully")
-
-	if dryRun {
-		app.formatter.Success("Configuration is valid!")
-		app.progressTracker.Summary()
-		return nil
-	}
-
-	// Phase 2: Initialize components
-	_ = app.progressTracker.AddProgress("init", "Initializing components", 100)
-
-	app.progressTracker.UpdateProgress("init", 20, "Initializing tracing")
-	if config.Tracing.Enabled {
-		if err := app.initTracing(config.Tracing); err != nil {
-			app.progressTracker.FailProgress("init", fmt.Sprintf("Tracing initialization failed: %v", err))
-			return err
-		}
-	}
-
-	app.progressTracker.UpdateProgress("init", 40, "Creating model client")
-	model, err := app.createModel(config.Model)
-	if err != nil {
-		app.progressTracker.FailProgress("init", fmt.Sprintf("Model creation failed: %v", err))
-		return err
-	}
-
-	app.progressTracker.UpdateProgress("init", 60, "Loading dataset")
-	dataset, err := datasets.LoadDataset(config.Dataset.Path)
-	if err != nil {
-		app.progressTracker.FailProgress("init", fmt.Sprintf("Dataset loading failed: %v", err))
-		return err
-	}
-
-	app.progressTracker.UpdateProgress("init", 80, "Creating evaluators")
-	evaluators, err := app.createEvaluators(config.Evaluators, model)
-	if err != nil {
-		app.progressTracker.FailProgress("init", fmt.Sprintf("Evaluator creation failed: %v", err))
-		return err
-	}
-
-	app.progressTracker.CompleteProgress("init", fmt.Sprintf("Components initialized: %d evaluators, %d test cases", len(evaluators), len(dataset.TestCases)))
-
-	// Phase 3: Execute evaluation
-	_ = app.progressTracker.AddProgress("exec", "Executing evaluation", len(dataset.TestCases))
-
-	runConfig := &evaluation.RunConfig{
-		Verbose:      app.verbose,
-		OutputFile:   app.determineOutputFile(outputPath, config),
-		OutputFormat: app.determineOutputFormat(outputFormat, config),
-		Parallel:     parallel,
-	}
-
-	// Create progress callback for evaluation (would be used if RunConfig supported it)
-	_ = func(current, total int, message string) {
-		app.progressTracker.UpdateProgress("exec", current, message)
-	}
-
-	run, err := evaluation.Execute(ctx, model, dataset, evaluators, runConfig)
-	if err != nil {
-		app.progressTracker.FailProgress("exec", fmt.Sprintf("Evaluation failed: %v", err))
-		return err
-	}
-
-	app.progressTracker.CompleteProgress("exec", "Evaluation completed successfully")
-
-	// Phase 4: Display results
-	app.displayResults(run, config)
-	app.progressTracker.Summary()
-
+	// This method is deprecated in favor of Cobra commands
+	// If someone calls it directly, show help
+	app.helpSystem.ShowHelp("")
 	return nil
-}
-
-// parseRunFlags parses flags for the run command
-func (app *App) parseRunFlags(args []string) (configPath, outputPath, outputFormat string, parallel, dryRun bool) {
-	for i, arg := range args {
-		switch arg {
-		case "-c", "--config":
-			if i+1 < len(args) {
-				configPath = args[i+1]
-			}
-		case "-o", "--output":
-			if i+1 < len(args) {
-				outputPath = args[i+1]
-			}
-		case "-f", "--format":
-			if i+1 < len(args) {
-				outputFormat = args[i+1]
-			}
-		case "-p", "--parallel":
-			parallel = true
-		case "--dry-run":
-			dryRun = true
-		}
-	}
-	return
 }
 
 // loadConfig loads and parses configuration with enhanced error reporting
@@ -347,20 +162,6 @@ func (app *App) validateConfiguration(config *evaluation.Config) error {
 	if len(errors) > 0 {
 		return fmt.Errorf("configuration validation failed:\n  - %s", strings.Join(errors, "\n  - "))
 	}
-
-	return nil
-}
-
-// generateTemplate generates configuration templates
-func (app *App) generateTemplate(args []string) error {
-	templateType := "basic"
-	if len(args) > 0 {
-		templateType = args[0]
-	}
-
-	// Output template directly without headers for piping to files
-	template := app.getTemplate(templateType)
-	fmt.Print(template)
 
 	return nil
 }
@@ -494,73 +295,202 @@ output:
 	}
 }
 
-// listComponents lists available framework components
-func (app *App) listComponents(args []string) error {
-	componentType := "all"
-	if len(args) > 0 {
-		componentType = args[0]
-	}
-
-	app.formatter.Header("Available Components")
-
-	switch strings.ToLower(componentType) {
-	case "evaluators", "evaluator":
-		app.listEvaluators()
-	case "providers", "provider":
-		app.listProviders()
-	case "formats", "format":
-		app.listFormats()
-	case "all":
-		app.listEvaluators()
-		app.listProviders()
-		app.listFormats()
-	default:
-		app.formatter.Error(fmt.Sprintf("Unknown component type: %s", componentType))
-		app.formatter.Println("Available types: evaluators, providers, formats")
-	}
-
-	return nil
-}
-
 // listEvaluators lists available evaluators
 func (app *App) listEvaluators() {
 	app.formatter.Subheader("Available Evaluators")
 
-	evaluators := [][]string{
-		{"faithfulness", "LLM-as-judge", "Measures factual consistency with context"},
-		{"answer_relevancy", "LLM-as-judge", "Evaluates relevance of response to question"},
-		{"toxicity", "LLM-as-judge", "Detects toxic or harmful content"},
-		{"coherence", "LLM-as-judge", "Assesses logical flow and coherence"},
-		{"bias", "LLM-as-judge", "Identifies potential bias in responses"},
-		{"json_validity", "Rule-based", "Validates JSON format"},
-		{"exact_match", "Rule-based", "Exact string matching with options"},
-		{"regex_match", "Rule-based", "Regular expression pattern matching"},
-		{"contains", "Rule-based", "Checks for required/banned content"},
-		{"length", "Rule-based", "Validates response length constraints"},
+	// Get evaluators from registry
+	registry := metrics.GetGlobalRegistry()
+	evaluatorInfos := registry.List()
+
+	if len(evaluatorInfos) == 0 {
+		app.formatter.Info("No evaluators registered")
+		return
+	}
+
+	// Convert to table format
+	tableData := make([][]string, 0, len(evaluatorInfos))
+	for _, info := range evaluatorInfos {
+		llmRequired := "No"
+		if info.RequiresLLM {
+			llmRequired = "Yes"
+		}
+		
+		configStr := ""
+		if len(info.ConfigKeys) > 0 {
+			configStr = strings.Join(info.ConfigKeys, ", ")
+		}
+		
+		tableData = append(tableData, []string{
+			info.Name,
+			info.Type,
+			info.Category,
+			llmRequired,
+			configStr,
+			info.Description,
+		})
 	}
 
 	app.formatter.Table(
-		[]string{"Name", "Type", "Description"},
-		evaluators,
+		[]string{"Name", "Type", "Category", "Requires LLM", "Config Keys", "Description"},
+		tableData,
 	)
+
+	// Show category breakdown
+	app.formatter.Printf("\nCategories: %s\n", strings.Join(registry.GetAvailableCategories(), ", "))
+	app.formatter.Printf("Types: %s\n", strings.Join(registry.GetAvailableTypes(), ", "))
 }
 
 // listProviders lists supported model providers
 func (app *App) listProviders() {
 	app.formatter.Subheader("Supported Model Providers")
 
-	providers := [][]string{
-		{"openai", "OpenAI API", "GPT models (GPT-4, GPT-3.5, etc.)"},
-		{"gemini", "Google Gemini API", "Gemini models"},
-		{"bedrock", "AWS Bedrock", "Various models via AWS"},
-		{"cohere", "Cohere API", "Command and Generate models"},
-		{"huggingface", "Hugging Face", "Open source models"},
+	// Get providers from factory
+	factory := models.NewModelFactory()
+	providerInfos := factory.GetProviderInfo()
+
+	if len(providerInfos) == 0 {
+		app.formatter.Info("No providers available")
+		return
+	}
+
+	// Convert to table format
+	tableData := make([][]string, 0, len(providerInfos))
+	for _, info := range providerInfos {
+		requiredStr := strings.Join(info.Required, ", ")
+		modelsStr := ""
+		if len(info.Models) > 0 {
+			if len(info.Models) > 3 {
+				modelsStr = strings.Join(info.Models[:3], ", ") + "..."
+			} else {
+				modelsStr = strings.Join(info.Models, ", ")
+			}
+		}
+		
+		tableData = append(tableData, []string{
+			info.Name,
+			info.Type,
+			info.Description,
+			requiredStr,
+			modelsStr,
+		})
 	}
 
 	app.formatter.Table(
-		[]string{"Provider", "Service", "Description"},
-		providers,
+		[]string{"Provider", "Type", "Description", "Required", "Example Models"},
+		tableData,
 	)
+
+	// Show breakdown by type
+	cloudCount := 0
+	localCount := 0
+	for _, info := range providerInfos {
+		if info.Type == "cloud" {
+			cloudCount++
+		} else {
+			localCount++
+		}
+	}
+	
+	app.formatter.Printf("\nProviders: %d cloud, %d local\n", cloudCount, localCount)
+}
+
+// listEvaluatorsFiltered lists evaluators filtered by type or category
+func (app *App) listEvaluatorsFiltered(filter, filterType string) {
+	registry := metrics.GetGlobalRegistry()
+	var evaluatorInfos []metrics.EvaluatorInfo
+	
+	if filterType == "type" {
+		app.formatter.Subheader(fmt.Sprintf("Evaluators (Type: %s)", filter))
+		evaluatorInfos = registry.ListByType(filter)
+	} else {
+		app.formatter.Subheader(fmt.Sprintf("Evaluators (Category: %s)", filter))
+		evaluatorInfos = registry.ListByCategory(filter)
+	}
+
+	if len(evaluatorInfos) == 0 {
+		app.formatter.Info(fmt.Sprintf("No evaluators found with %s: %s", filterType, filter))
+		return
+	}
+
+	// Convert to table format (same as listEvaluators)
+	tableData := make([][]string, 0, len(evaluatorInfos))
+	for _, info := range evaluatorInfos {
+		llmRequired := "No"
+		if info.RequiresLLM {
+			llmRequired = "Yes"
+		}
+		
+		configStr := ""
+		if len(info.ConfigKeys) > 0 {
+			configStr = strings.Join(info.ConfigKeys, ", ")
+		}
+		
+		tableData = append(tableData, []string{
+			info.Name,
+			info.Type,
+			info.Category,
+			llmRequired,
+			configStr,
+			info.Description,
+		})
+	}
+
+	app.formatter.Table(
+		[]string{"Name", "Type", "Category", "Requires LLM", "Config Keys", "Description"},
+		tableData,
+	)
+
+	app.formatter.Printf("\nShowing %d evaluators\n", len(evaluatorInfos))
+}
+
+// listProvidersFiltered lists providers filtered by type
+func (app *App) listProvidersFiltered(filter string) {
+	app.formatter.Subheader(fmt.Sprintf("Model Providers (Type: %s)", filter))
+
+	factory := models.NewModelFactory()
+	allProviders := factory.GetProviderInfo()
+	
+	var filteredProviders []models.ProviderInfo
+	for _, info := range allProviders {
+		if info.Type == filter {
+			filteredProviders = append(filteredProviders, info)
+		}
+	}
+
+	if len(filteredProviders) == 0 {
+		app.formatter.Info(fmt.Sprintf("No providers found with type: %s", filter))
+		return
+	}
+
+	// Convert to table format (same as listProviders)
+	tableData := make([][]string, 0, len(filteredProviders))
+	for _, info := range filteredProviders {
+		requiredStr := strings.Join(info.Required, ", ")
+		modelsStr := ""
+		if len(info.Models) > 0 {
+			if len(info.Models) > 3 {
+				modelsStr = strings.Join(info.Models[:3], ", ") + "..."
+			} else {
+				modelsStr = strings.Join(info.Models, ", ")
+			}
+		}
+		
+		tableData = append(tableData, []string{
+			info.Name,
+			info.Type,
+			info.Description,
+			requiredStr,
+			modelsStr,
+		})
+	}
+
+	app.formatter.Table(
+		[]string{"Provider", "Type", "Description", "Required", "Example Models"},
+		tableData,
+	)
+
+	app.formatter.Printf("\nShowing %d providers\n", len(filteredProviders))
 }
 
 // listFormats lists supported output formats
@@ -579,56 +509,7 @@ func (app *App) listFormats() {
 	)
 }
 
-// validateConfig validates a configuration file
-func (app *App) validateConfig(args []string) error {
-	configPath := ""
-	strict := false
-
-	for i, arg := range args {
-		switch arg {
-		case "-c", "--config":
-			if i+1 < len(args) {
-				configPath = args[i+1]
-			}
-		case "--strict":
-			strict = true
-		}
-	}
-
-	if configPath == "" {
-		app.formatter.Error("Configuration file required. Use -c or --config flag.")
-		return fmt.Errorf("configuration file required")
-	}
-
-	app.formatter.Header("Configuration Validation")
-	app.formatter.Info(fmt.Sprintf("Validating: %s", configPath))
-
-	config, err := app.loadConfig(configPath)
-	if err != nil {
-		app.formatter.Error(fmt.Sprintf("Failed to load configuration: %v", err))
-		return err
-	}
-
-	if err := app.validateConfiguration(config); err != nil {
-		app.formatter.Error(fmt.Sprintf("Validation failed: %v", err))
-		return err
-	}
-
-	app.formatter.Success("Configuration is valid!")
-
-	if strict {
-		app.formatter.Subheader("Configuration Details")
-		app.formatter.KeyValue("Model Provider", config.Model.Provider)
-		app.formatter.KeyValue("Model Name", config.Model.Name)
-		app.formatter.KeyValue("Dataset Path", config.Dataset.Path)
-		app.formatter.KeyValue("Evaluators", fmt.Sprintf("%d configured", len(config.Evaluators)))
-		app.formatter.KeyValue("Output Format", config.Output.Format)
-	}
-
-	return nil
-}
-
-// Helper methods for cleaner code organization
+// Helper methods for core functionality
 
 func (app *App) initTracing(config evaluation.TracingConfig) error {
 	return observability.InitTracerWithExporter(
@@ -689,26 +570,88 @@ func (app *App) createEvaluators(configs []evaluation.EvaluatorConfig, model eva
 }
 
 func (app *App) createEvaluator(config evaluation.EvaluatorConfig, model evaluation.Model) (evaluation.Evaluator, error) {
-	switch strings.ToLower(config.Name) {
-	case "jsonvalidity", "json_validity":
-		return metrics.NewJSONValidityEvaluator(), nil
-	case "exactmatch", "exact_match":
-		ignoreCase, _ := config.Config["ignore_case"].(bool)
-		trimSpace, _ := config.Config["trim_space"].(bool)
-		return metrics.NewExactMatchEvaluator(ignoreCase, trimSpace), nil
-	case "faithfulness":
-		return metrics.NewFaithfulnessEvaluator(model), nil
-	case "answerrelevancy", "answer_relevancy":
-		return metrics.NewAnswerRelevancyEvaluator(model), nil
-	case "toxicity":
-		return metrics.NewToxicityEvaluator(model), nil
-	case "coherence":
-		return metrics.NewCoherenceEvaluator(model), nil
-	case "bias":
-		return metrics.NewBiasEvaluator(model), nil
-	default:
-		return nil, fmt.Errorf("unknown evaluator: %s", config.Name)
+	// Use the global registry to create evaluators
+	registry := metrics.GetGlobalRegistry()
+	
+	// Normalize evaluator name for backwards compatibility
+	name := app.normalizeEvaluatorName(config.Name)
+	
+	return registry.Create(name, config.Config, model)
+}
+
+// normalizeEvaluatorName converts any legacy evaluator name to standardized snake_case
+func (app *App) normalizeEvaluatorName(name string) string {
+	// Convert to lowercase for case-insensitive matching
+	normalized := strings.ToLower(strings.TrimSpace(name))
+	
+	// Comprehensive mapping of legacy names to standardized snake_case names
+	nameMap := map[string]string{
+		// Rule-based evaluators
+		"jsonvalidity":   "json_validity",
+		"json_validity":  "json_validity",
+		"exactmatch":     "exact_match", 
+		"exact_match":    "exact_match",
+		"executiontime":  "execution_time",
+		"execution_time": "execution_time",
+		"regexmatch":     "regex_match",
+		"regex_match":    "regex_match",
+		"contains":       "contains",
+		"length":         "length",
+		
+		// LLM-as-judge evaluators
+		"faithfulness":     "faithfulness",
+		"answerrelevancy":  "answer_relevancy",
+		"answer_relevancy": "answer_relevancy",
+		"toxicity":         "toxicity",
+		"coherence":        "coherence", 
+		"bias":             "bias",
+		
+		// RAG-specific evaluators
+		"contextprecision":   "context_precision",
+		"context_precision":  "context_precision",
+		"contextrecall":      "context_recall",
+		"context_recall":     "context_recall",
+		"contextutilization": "context_utilization",
+		"context_utilization": "context_utilization",
+		"groundedness":       "groundedness",
+		"retrievalrelevancy": "retrieval_relevancy",
+		"retrieval_relevancy": "retrieval_relevancy",
+		"semanticsimilarity": "semantic_similarity",
+		"semantic_similarity": "semantic_similarity",
+		
+		// Agent evaluators
+		"trajectorymatch":     "trajectory_match",
+		"trajectory_match":    "trajectory_match",
+		"toolusageaccuracy":   "tool_usage_accuracy",
+		"tool_usage_accuracy": "tool_usage_accuracy",
+		"taskcompletion":      "task_completion",
+		"task_completion":     "task_completion",
+		"reasoningquality":    "reasoning_quality",
+		"reasoning_quality":   "reasoning_quality",
+		"planexecution":       "plan_execution",
+		"plan_execution":      "plan_execution",
+		
+		// Domain-specific evaluators
+		"codegeneration":     "code_generation",
+		"code_generation":    "code_generation",
+		"summarization":      "summarization",
+		"questionanswering":  "question_answering",
+		"question_answering": "question_answering",
+		"mathreasoning":      "math_reasoning",
+		"math_reasoning":     "math_reasoning",
+		"translation":        "translation",
+		"creativewriting":    "creative_writing",
+		"creative_writing":   "creative_writing",
 	}
+	
+	// Check if we have a direct mapping
+	if standardName, exists := nameMap[normalized]; exists {
+		return standardName
+	}
+	
+	// If no direct mapping found, return the lowercase name
+	// This allows for new evaluators to work without explicit mapping
+	return normalized
 }
 
 func (app *App) determineOutputFile(outputPath string, config *evaluation.Config) string {
@@ -813,50 +756,6 @@ func (app *App) showVersion() {
 	for _, line := range info {
 		app.formatter.Println(line)
 	}
-}
-
-// handleResults handles the results subcommand
-func (app *App) handleResults(args []string) error {
-	if len(args) == 0 {
-		app.formatter.Error("Results subcommand required")
-		app.formatter.Println("Available: show, compare, list")
-		return fmt.Errorf("subcommand required")
-	}
-
-	subcommand := args[0]
-	subArgs := args[1:]
-
-	switch subcommand {
-	case "show":
-		return app.showResults(subArgs)
-	case "compare":
-		return app.compareResults(subArgs)
-	case "list":
-		return app.listResults(subArgs)
-	default:
-		app.formatter.Error(fmt.Sprintf("Unknown results subcommand: %s", subcommand))
-		return fmt.Errorf("unknown subcommand: %s", subcommand)
-	}
-}
-
-func (app *App) showResults(args []string) error {
-	app.formatter.Info("Results display functionality coming soon!")
-	return nil
-}
-
-func (app *App) compareResults(args []string) error {
-	app.formatter.Info("Results comparison functionality coming soon!")
-	return nil
-}
-
-func (app *App) listResults(args []string) error {
-	app.formatter.Info("Results listing functionality coming soon!")
-	return nil
-}
-
-func (app *App) serveDashboard(args []string) error {
-	app.formatter.Info("Analytics dashboard functionality coming soon!")
-	return nil
 }
 
 // applyProfileDefaults applies profile defaults to configuration

@@ -125,8 +125,8 @@ coverage-ci: ## Generate coverage for CI (with threshold check)
 	@$(GOTEST) -race -coverprofile=$(COVERAGE_DIR)/coverage.out -covermode=atomic $(PKG_DIR)
 	@$(GO) tool cover -func=$(COVERAGE_DIR)/coverage.out > $(COVERAGE_DIR)/coverage.txt
 	@COVERAGE=$$(tail -1 $(COVERAGE_DIR)/coverage.txt | awk '{print $$3}' | sed 's/%//'); \
-	if [ "$$(echo "$$COVERAGE < 15" | bc -l)" -eq 1 ]; then \
-		echo "$(RED)✗ Coverage $$COVERAGE% is below threshold (15%)$(NC)"; \
+	if [ "$$(echo "$$COVERAGE < 40" | bc -l)" -eq 1 ]; then \
+		echo "$(RED)✗ Coverage $$COVERAGE% is below threshold (40%)$(NC)"; \
 		exit 1; \
 	else \
 		echo "$(GREEN)✓ Coverage $$COVERAGE% meets threshold$(NC)"; \

@@ -13,11 +13,11 @@ dataset:
   format: "jsonl"
 
 evaluators:
-  - name: "Length"
+  - name: "length"
     config:
       min_length: 10
       max_length: 600
-  - name: "ExecutionTime"
+  - name: "execution_time"
     config:
       max_duration: "45s"  # More lenient for local models
 

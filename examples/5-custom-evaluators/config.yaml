@@ -11,8 +11,8 @@ dataset:
 
 evaluators:
   # Built-in evaluators
-  - name: "JSONValidity"
-  - name: "Length"
+  - name: "json_validity"
+  - name: "length"
     config:
       min_length: 20
       max_length: 300

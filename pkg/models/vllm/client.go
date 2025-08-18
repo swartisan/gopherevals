@@ -764,3 +764,138 @@ func (c *Client) IsServerAvailable(ctx context.Context) bool {
 
 	return resp.StatusCode == http.StatusOK
 }
+
+// buildCompletionsRequest builds a completions request
+func (c *Client) buildCompletionsRequest(prompt string) CompletionsRequest {
+	return CompletionsRequest{
+		Model:             c.config.Model,
+		Prompt:            prompt,
+		MaxTokens:         c.config.MaxTokens,
+		Temperature:       c.config.Temperature,
+		TopP:              c.config.TopP,
+		TopK:              c.config.TopK,
+		N:                 c.config.N,
+		Stop:              c.config.StopSequences,
+		FrequencyPenalty:  c.config.FrequencyPenalty,
+		PresencePenalty:   c.config.PresencePenalty,
+		RepetitionPenalty: c.config.RepetitionPenalty,
+		Seed:              c.config.Seed,
+		BestOf:            c.config.BestOf,
+		UseBeamSearch:     c.config.UseBeamSearch,
+	}
+}
+
+// buildChatRequest builds a chat completions request
+func (c *Client) buildChatRequest(messages []Message) ChatCompletionsRequest {
+	return ChatCompletionsRequest{
+		Model:             c.config.Model,
+		Messages:          messages,
+		MaxTokens:         c.config.MaxTokens,
+		Temperature:       c.config.Temperature,
+		TopP:              c.config.TopP,
+		TopK:              c.config.TopK,
+		N:                 c.config.N,
+		Stop:              c.config.StopSequences,
+		FrequencyPenalty:  c.config.FrequencyPenalty,
+		PresencePenalty:   c.config.PresencePenalty,
+		RepetitionPenalty: c.config.RepetitionPenalty,
+		Seed:              c.config.Seed,
+		BestOf:            c.config.BestOf,
+		UseBeamSearch:     c.config.UseBeamSearch,
+	}
+}
+
+// GetSupportedModels returns a map of commonly supported vLLM models organized by provider
+func GetSupportedModels() map[string][]string {
+	return map[string][]string{
+		"meta-llama": {
+			"Llama-2-7b-hf",
+			"Llama-2-7b-chat-hf",
+			"Llama-2-13b-hf",
+			"Llama-2-13b-chat-hf",
+			"Llama-2-70b-hf",
+			"Llama-2-70b-chat-hf",
+			"Llama-3-8b-instruct",
+			"Llama-3-70b-instruct",
+		},
+		"mistralai": {
+			"Mistral-7B-v0.1",
+			"Mistral-7B-Instruct-v0.1",
+			"Mistral-7B-Instruct-v0.2",
+			"Mixtral-8x7B-Instruct-v0.1",
+		},
+		"codellama": {
+			"CodeLlama-7b-Instruct-hf",
+			"CodeLlama-13b-Instruct-hf",
+			"CodeLlama-34b-Instruct-hf",
+		},
+		"microsoft": {
+			"DialoGPT-medium",
+			"DialoGPT-large",
+		},
+		"teknium": {
+			"OpenHermes-2.5-Mistral-7B",
+		},
+		"NousResearch": {
+			"Nous-Hermes-2-Yi-34B",
+		},
+		"WizardLM": {
+			"WizardCoder-Python-34B-V1.0",
+		},
+		"togethercomputer": {
+			"RedPajama-INCITE-Chat-3B-v1",
+			"RedPajama-INCITE-Chat-7B-v1",
+		},
+		"EleutherAI": {
+			"gpt-j-6b",
+			"gpt-neox-20b",
+		},
+		"huggingface": {
+			"bigscience/bloom-560m",
+			"bigscience/bloom-1b1",
+			"bigscience/bloom-3b",
+		},
+	}
+}
+
+// GetOptimizationSettings returns recommended optimization settings for vLLM organized by use case
+func GetOptimizationSettings() map[string]interface{} {
+	return map[string]interface{}{
+		"high_throughput": map[string]interface{}{
+			"tensor_parallel_size":     4,
+			"pipeline_parallel_size":   1,
+			"block_size":               16,
+			"max_num_batched_tokens":   4096,
+			"max_num_seqs":             512,
+			"gpu_memory_utilization":   0.95,
+			"enforce_eager":            false,
+		},
+		"low_latency": map[string]interface{}{
+			"tensor_parallel_size":     1,
+			"pipeline_parallel_size":   1,
+			"block_size":               8,
+			"max_num_batched_tokens":   1024,
+			"max_num_seqs":             128,
+			"gpu_memory_utilization":   0.8,
+			"enforce_eager":            true,
+		},
+		"memory_efficient": map[string]interface{}{
+			"tensor_parallel_size":     2,
+			"pipeline_parallel_size":   2,
+			"block_size":               32,
+			"max_num_batched_tokens":   2048,
+			"max_num_seqs":             256,
+			"quantization_method":      "awq",
+			"gpu_memory_utilization":   0.9,
+		},
+		"default": map[string]interface{}{
+			"tensor_parallel_size":     1,
+			"pipeline_parallel_size":   1,
+			"block_size":               16,
+			"max_num_batched_tokens":   2048,
+			"max_num_seqs":             256,
+			"gpu_memory_utilization":   0.9,
+			"enforce_eager":            false,
+		},
+	}
+}
