@@ -2,6 +2,7 @@ package observability
 
 import (
 	"context"
+	"sync"
 	"testing"
 	"time"
 
@@ -400,7 +401,10 @@ func TestAlertManager_CheckAlerts(t *testing.T) {
 
 	// Add callback to capture alerts
 	var triggeredAlerts []Alert
+	var mu sync.Mutex
 	callback := func(alert Alert) {
+		mu.Lock()
+		defer mu.Unlock()
 		triggeredAlerts = append(triggeredAlerts, alert)
 	}
 	manager.AddCallback(callback)
@@ -417,6 +421,9 @@ func TestAlertManager_CheckAlerts(t *testing.T) {
 
 	// Give goroutine time to execute
 	time.Sleep(10 * time.Millisecond)
+
+	mu.Lock()
+	defer mu.Unlock()
 
 	if len(triggeredAlerts) != 1 {
 		t.Errorf("Expected 1 triggered alert, got %d", len(triggeredAlerts))
@@ -457,7 +464,10 @@ func TestAlertManager_CheckAlertsDisabledRule(t *testing.T) {
 
 	// Add callback
 	alertTriggered := false
+	var mu sync.Mutex
 	callback := func(alert Alert) {
+		mu.Lock()
+		defer mu.Unlock()
 		alertTriggered = true
 	}
 	manager.AddCallback(callback)
@@ -472,6 +482,8 @@ func TestAlertManager_CheckAlertsDisabledRule(t *testing.T) {
 	// Give goroutine time
 	time.Sleep(10 * time.Millisecond)
 
+	mu.Lock()
+	defer mu.Unlock()
 	if alertTriggered {
 		t.Error("Expected disabled rule not to trigger alert")
 	}
@@ -632,7 +644,10 @@ func TestAlertManager_MultipleConditions(t *testing.T) {
 	}
 
 	var triggeredAlerts []Alert
+	var mu sync.Mutex
 	callback := func(alert Alert) {
+		mu.Lock()
+		defer mu.Unlock()
 		triggeredAlerts = append(triggeredAlerts, alert)
 	}
 	manager.AddCallback(callback)
@@ -641,6 +656,9 @@ func TestAlertManager_MultipleConditions(t *testing.T) {
 
 	// Give goroutines time to execute
 	time.Sleep(100 * time.Millisecond)
+
+	mu.Lock()
+	defer mu.Unlock()
 
 	if len(triggeredAlerts) != 5 {
 		t.Errorf("Expected 5 triggered alerts, got %d", len(triggeredAlerts))

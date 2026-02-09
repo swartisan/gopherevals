@@ -194,7 +194,7 @@ security: ## Run security scan with gosec
 
 # Tool versions (installed globally to avoid polluting go.mod)
 # Updated for Go 1.24+ compatibility and latest releases
-GOLANGCI_LINT_VERSION := v1.66.0
+GOLANGCI_LINT_VERSION := v1.64.8
 STATICCHECK_VERSION := 2024.1.1
 GOFUMPT_VERSION := v0.7.0
 GCI_VERSION := v0.13.5

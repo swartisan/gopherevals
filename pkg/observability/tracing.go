@@ -53,7 +53,7 @@ func InitTracerWithExporter(serviceName, endpoint, exporterType string) error {
 	res, err := resource.Merge(
 		resource.Default(),
 		resource.NewWithAttributes(
-			semconv.SchemaURL,
+			"", // Allow merging with default resource by using empty schema URL
 			semconv.ServiceName(serviceName),
 			semconv.ServiceVersion(ServiceVersion),
 			attribute.String("service.type", "evaluation"),

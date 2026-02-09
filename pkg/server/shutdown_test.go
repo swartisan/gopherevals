@@ -214,10 +214,13 @@ func TestDatabaseServiceWithErrors(t *testing.T) {
 func TestBackgroundTaskService(t *testing.T) {
 	var taskCalled, stopCalled bool
 	var taskCtx context.Context
+	var mu sync.Mutex
 
 	taskFn := func(ctx context.Context) error {
+		mu.Lock()
 		taskCalled = true
 		taskCtx = ctx
+		mu.Unlock()
 		<-ctx.Done() // Wait for cancellation
 		return nil
 	}
@@ -239,8 +242,11 @@ func TestBackgroundTaskService(t *testing.T) {
 
 	// Wait a bit for task to start
 	time.Sleep(50 * time.Millisecond)
+
+	mu.Lock()
 	assert.True(t, taskCalled)
 	assert.NotNil(t, taskCtx)
+	mu.Unlock()
 
 	// Test health check
 	err = service.HealthCheck(ctx)

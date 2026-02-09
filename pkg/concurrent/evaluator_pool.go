@@ -467,6 +467,8 @@ func (ew *EvaluatorWorker) handleTaskError(task *EvaluationTask, result *Evaluat
 	// Retry logic
 	if ew.pool.config.EnableRetries && task.Retries < ew.pool.config.MaxRetries {
 		task.Retries++
+		taskID := task.ID
+		retries := task.Retries
 
 		// Delay before retry
 		time.Sleep(ew.pool.config.RetryDelay)
@@ -474,13 +476,13 @@ func (ew *EvaluatorWorker) handleTaskError(task *EvaluationTask, result *Evaluat
 		select {
 		case ew.pool.workQueue <- task:
 			ew.logger.WithFields(logging.Fields{
-				"task_id": task.ID,
-				"retries": task.Retries,
+				"task_id": taskID,
+				"retries": retries,
 				"error":   err,
 			}).Debug("Retrying failed task")
 			return true // Retry happened
 		default:
-			ew.logger.WithField("task_id", task.ID).Warn("Failed to requeue task for retry")
+			ew.logger.WithField("task_id", taskID).Warn("Failed to requeue task for retry")
 		}
 	}
 	return false // No retry happened
