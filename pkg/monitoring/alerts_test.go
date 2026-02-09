@@ -227,11 +227,19 @@ func TestAlertSilencing(t *testing.T) {
 	// Silence the alert
 	err = am.SilenceAlert(alert.ID, 100*time.Millisecond)
 	assert.NoError(t, err)
-	assert.Equal(t, StatusSilenced, alert.Status)
+
+	alert.mu.RLock()
+	status := alert.Status
+	alert.mu.RUnlock()
+	assert.Equal(t, StatusSilenced, status)
 
 	// Wait for auto-unsilence
 	time.Sleep(150 * time.Millisecond)
-	assert.Equal(t, StatusActive, alert.Status)
+
+	alert.mu.RLock()
+	status = alert.Status
+	alert.mu.RUnlock()
+	assert.Equal(t, StatusActive, status)
 }
 
 func TestAlertSilencingNonExistentAlert(t *testing.T) {
